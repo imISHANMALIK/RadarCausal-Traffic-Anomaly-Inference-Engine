@@ -1,117 +1,66 @@
 import React from 'react';
 import { useAnalysisStore } from '@/store/analysis-store';
 import { COUNTRIES } from '@/lib/mock-radar';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
-import { Play, Globe, Cpu } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Badge } from '@/components/ui/badge';
+import { Play, Calendar, Globe } from 'lucide-react';
 export function ControlPanel() {
   const targetCountry = useAnalysisStore(s => s.targetCountry);
-  const donorWeights = useAnalysisStore(s => s.results.donorWeights);
+  const donorPool = useAnalysisStore(s => s.donorPool);
   const isLoading = useAnalysisStore(s => s.isLoading);
   const setTargetCountry = useAnalysisStore(s => s.setTargetCountry);
   const runAnalysis = useAnalysisStore(s => s.runAnalysis);
-  const activeDonors = React.useMemo(() =>
-    Object.entries(donorWeights ?? {}).sort(([, a], [, b]) => b - a),
-    [donorWeights]
-  );
   return (
-    <div className="flex flex-col xl:flex-row items-stretch xl:items-start gap-10 p-8 bg-card rounded-3xl border border-border shadow-soft relative overflow-hidden">
-      <div className="flex flex-col gap-5 w-full xl:max-w-xs relative z-10">
-        <div className="space-y-2">
-          <Label className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2 mb-1">
-            <Globe className="w-3 h-3" /> Target Region
-          </Label>
-          <Select value={targetCountry} onValueChange={setTargetCountry}>
-            <SelectTrigger className={cn(
-              "w-full bg-secondary/50 border-input h-12 transition-all rounded-xl font-medium",
-              "focus:ring-2 focus:ring-orange-500/20"
-            )}>
-              <SelectValue placeholder="Select Country" />
-            </SelectTrigger>
-            <SelectContent>
-              {COUNTRIES.map(c => (
-                <SelectItem key={c.code} value={c.code} className="font-sans">
-                  {c.name} ({c.code})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <Button
-          onClick={runAnalysis}
-          disabled={isLoading}
-          className={cn(
-            "btn-gradient w-full h-12 shadow-primary/20 rounded-xl transition-all",
-            isLoading && "animate-pulse brightness-90"
-          )}
-        >
-          {isLoading ? (
-            <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-          ) : (
-            <>
-              <Play className="mr-2 h-4 w-4 fill-current" />
-              <span className="font-bold tracking-tight">Run Inference</span>
-            </>
-          )}
-        </Button>
+    <div className="flex flex-col md:flex-row items-end gap-6 p-6 bg-card rounded-xl border border-border shadow-soft">
+      <div className="grid w-full max-w-sm items-center gap-1.5">
+        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <Globe className="w-3 h-3" /> Target Country
+        </Label>
+        <Select value={targetCountry} onValueChange={setTargetCountry}>
+          <SelectTrigger className="w-full bg-secondary/50 border-input">
+            <SelectValue placeholder="Select Country" />
+          </SelectTrigger>
+          <SelectContent>
+            {COUNTRIES.map(c => (
+              <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
-      <div className="flex-1 space-y-5 relative z-10">
-        <div className="flex items-center justify-between border-b border-border pb-2.5">
-          <Label className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2">
-            <Cpu className="w-3 h-3" /> Autonomous Donor Influence
-          </Label>
-          <span className="text-[9px] font-mono bg-blue-500/10 text-blue-600 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">
-            SCM Weighting
-          </span>
-        </div>
-        <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-2 gap-x-8 gap-y-6 min-h-[100px]">
-          <AnimatePresence mode="popLayout">
-            {activeDonors.length > 0 ? (
-              activeDonors.map(([code, weight], idx) => (
-                <motion.div
-                  key={code}
-                  layout
-                  initial={{ opacity: 0, y: 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.2, delay: idx * 0.02 }}
-                  className="space-y-2.5"
-                >
-                  <div className="flex justify-between items-center text-[11px] font-mono">
-                    <span className="font-bold text-foreground tracking-tight">{code}</span>
-                    <span className="text-blue-600 font-bold">{(weight * 100).toFixed(1)}%</span>
-                  </div>
-                  <Progress
-                    value={weight * 100}
-                    className="h-2 bg-blue-500/10 [&>div]:bg-blue-500 [&>div]:min-w-[2px] transition-all duration-500 rounded-full"
-                  />
-                </motion.div>
-              ))
-            ) : (
-              <motion.div
-                key="empty"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="col-span-full py-8 text-center border border-dashed border-border rounded-xl flex flex-col items-center justify-center bg-accent/5"
-              >
-                <p className="text-[11px] text-muted-foreground italic font-medium">
-                  Run inference to calculate optimal donor weights...
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
+      <div className="flex-1 space-y-2 overflow-hidden">
+        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          Donor Pool ({donorPool.length})
+        </Label>
+        <div className="flex flex-wrap gap-2">
+          {donorPool.map(code => (
+            <Badge key={code} variant="secondary" className="px-2 py-0.5 text-[10px] bg-accent/30 font-mono">
+              {code}
+            </Badge>
+          ))}
         </div>
       </div>
+      <Button 
+        onClick={runAnalysis} 
+        disabled={isLoading}
+        className="btn-gradient min-w-[140px]"
+      >
+        {isLoading ? (
+          <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+        ) : (
+          <>
+            <Play className="mr-2 h-4 w-4 fill-current" />
+            Run Inference
+          </>
+        )}
+      </Button>
     </div>
   );
 }
