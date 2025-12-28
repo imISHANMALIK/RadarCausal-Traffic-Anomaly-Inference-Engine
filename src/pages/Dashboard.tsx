@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ControlPanel } from '@/components/dashboard/ControlPanel';
 import { TrafficChart } from '@/components/charts/TrafficChart';
@@ -11,12 +11,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Info, ShieldCheck, ShieldAlert, Sparkles, Save, Activity } from 'lucide-react';
 import { toast } from 'sonner';
-import { motion } from 'framer-motion';
 export function Dashboard() {
   const runAnalysis = useAnalysisStore(s => s.runAnalysis);
   const metrics = useAnalysisStore(s => s.results.metrics);
   const saveToHistory = useAnalysisStore(s => s.saveToHistory);
-  useEffect(() => {
+  React.useEffect(() => {
     runAnalysis();
     // Only run on mount to initialize data
   }, [runAnalysis]);
@@ -40,10 +39,7 @@ export function Dashboard() {
     <AppLayout container>
       <div className="max-w-7xl mx-auto">
         <div className="space-y-8 lg:space-y-12">
-          <motion.header 
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-border pb-8"
+          <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-border pb-8 animate-in slide-in-from-top-2 duration-500 ease-out"
           >
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-3">
@@ -75,7 +71,7 @@ export function Dashboard() {
                 </Button>
               </div>
             )}
-          </motion.header>
+          </header>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
             <div className="lg:col-span-8 space-y-8">
               <ControlPanel />
