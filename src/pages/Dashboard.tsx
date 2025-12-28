@@ -11,20 +11,22 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Info, ShieldCheck, ShieldAlert, Sparkles, Save, Activity } from 'lucide-react';
 import { toast } from 'sonner';
+import { motion, AnimatePresence } from 'framer-motion';
 export function Dashboard() {
   const runAnalysis = useAnalysisStore(s => s.runAnalysis);
   const saveToHistory = useAnalysisStore(s => s.saveToHistory);
   const isLoading = useAnalysisStore(s => s.isLoading);
   const metrics = useAnalysisStore(s => s.results.metrics);
+  const targetCountry = useAnalysisStore(s => s.targetCountry);
   const hasMetrics = !!metrics;
   const classification = metrics?.classification;
-  const confidence = metrics?.confidence;
+  const confidence = metrics?.confidence ?? 0;
   React.useEffect(() => {
     runAnalysis();
   }, [runAnalysis]);
   const handleSave = () => {
     saveToHistory();
-    toast.success("Analysis report saved successfully");
+    toast.success(`Analysis report for ${targetCountry} saved to history`);
   };
   const getStatusIcon = (type: string) => {
     switch (type) {
@@ -63,11 +65,13 @@ export function Dashboard() {
                   Autonomous causal inference for Cloudflare Radar. Quantifying traffic deficits by constructing high-precision counterfactual baselines.
                 </p>
               </div>
-              {hasMetrics && confidence !== undefined && (
+              {hasMetrics && (
                 <div className="flex items-center gap-8 bg-accent/5 p-3 pl-6 rounded-3xl border border-border/50 shadow-soft backdrop-blur-sm">
                   <div className="text-right border-r border-border/50 pr-6">
                     <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-[0.25em] mb-1">Model Confidence</p>
-                    <p className="text-3xl font-mono font-bold text-emerald-500 leading-none">{confidence.toFixed(1)}%</p>
+                    <p className={`text-3xl font-mono font-bold leading-none ${confidence > 90 ? 'text-emerald-500' : confidence < 70 ? 'text-amber-500' : 'text-blue-500'}`}>
+                      {confidence.toFixed(1)}%
+                    </p>
                   </div>
                   <Button variant="default" size="lg" onClick={handleSave} className="gap-2 h-12 px-6 rounded-2xl shadow-xl shadow-primary/10 font-bold">
                     <Save className="size-5" /> Save Analysis
@@ -75,16 +79,26 @@ export function Dashboard() {
                 </div>
               )}
             </header>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
+            <motion.div 
+              layout 
+              className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14"
+            >
               <div className="lg:col-span-8 space-y-10 relative">
-                {isLoading && (
-                  <div className="absolute inset-0 bg-background/60 backdrop-blur-xl z-20 flex items-center justify-center rounded-3xl border border-border/20">
-                    <div className="bg-card px-10 py-5 rounded-full border border-border shadow-2xl flex items-center gap-4 animate-in fade-in zoom-in-95 duration-200">
-                      <div className="h-5 w-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-                      <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Ranking Donors...</span>
-                    </div>
-                  </div>
-                )}
+                <AnimatePresence>
+                  {isLoading && (
+                    <motion.div 
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="absolute inset-0 bg-background/60 backdrop-blur-xl z-20 flex items-center justify-center rounded-3xl border border-border/20"
+                    >
+                      <div className="bg-card px-10 py-5 rounded-full border border-border shadow-2xl flex items-center gap-4">
+                        <div className="h-5 w-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+                        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Optimizing Model...</span>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
                 <ControlPanel />
                 <div className="rounded-3xl overflow-hidden border border-border shadow-soft bg-card/30 p-2 group hover:border-orange-500/20 transition-all duration-500">
                   <TrafficChart />
@@ -98,15 +112,15 @@ export function Dashboard() {
                     <Info className="h-6 w-6 text-blue-500 mt-0.5" />
                     <div className="ml-3">
                       <AlertTitle className="text-[11px] font-bold text-blue-500 uppercase tracking-widest mb-3">Model Guidance</AlertTitle>
-                      <AlertDescription className="text-sm text-muted-foreground/90 leading-relaxed font-medium">
+                      <AlertDescription className="text-sm text-muted-foreground/90 leading-relaxed font-medium text-pretty">
                         The <span className="text-blue-500 font-bold border-b border-blue-500/30">dashed baseline</span> represents the counterfactual projection.
-                        Weights are automatically optimized to minimize pre-event residuals.
+                        Weights are automatically optimized to minimize pre-event residuals using Synthetic Control.
                       </AlertDescription>
                     </div>
                   </Alert>
                 </div>
               </div>
-            </div>
+            </motion.div>
             <CodeExport />
           </div>
         </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useAnalysisStore } from '@/store/analysis-store';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
@@ -11,30 +11,34 @@ export function EventControls() {
   const eventWindow = useAnalysisStore(s => s.eventWindow);
   const setEventWindow = useAnalysisStore(s => s.setEventWindow);
   const debounceTimer = useRef<NodeJS.Timeout | null>(null);
-  const findClosestIndex = useCallback((timestamp: string) => {
-    if (!data || data.length === 0) return 0;
-    const target = new Date(timestamp).getTime();
-    let closest = 0;
-    let minDiff = Infinity;
-    for (let i = 0; i < data.length; i++) {
-      const diff = Math.abs(new Date(data[i].timestamp).getTime() - target);
-      if (diff < minDiff) {
-        minDiff = diff;
-        closest = i;
-      }
+  // Pre-calculate numeric timestamps for fast lookup
+  const timestamps = useMemo(() => 
+    data.map(p => new Date(p.timestamp).getTime()), 
+    [data]
+  );
+  const findClosestIndex = useCallback((isoString: string) => {
+    if (timestamps.length === 0) return 0;
+    const target = new Date(isoString).getTime();
+    // Simple numeric comparison since data is usually ordered
+    let low = 0;
+    let high = timestamps.length - 1;
+    while (low <= high) {
+      const mid = Math.floor((low + high) / 2);
+      if (timestamps[mid] === target) return mid;
+      if (timestamps[mid] < target) low = mid + 1;
+      else high = mid - 1;
     }
-    return closest;
-  }, [data]);
-  const [localRange, setLocalRange] = useState<number[]>([
-    findClosestIndex(eventWindow[0]),
-    findClosestIndex(eventWindow[1])
-  ]);
+    return Math.min(Math.max(0, low), timestamps.length - 1);
+  }, [timestamps]);
+  const [localRange, setLocalRange] = useState<number[]>([0, 0]);
   // Sync local range when store changes (e.g., from history)
   useEffect(() => {
-    const startIdx = findClosestIndex(eventWindow[0]);
-    const endIdx = findClosestIndex(eventWindow[1]);
-    setLocalRange([startIdx, endIdx]);
-  }, [eventWindow, findClosestIndex]);
+    if (timestamps.length > 0) {
+      const startIdx = findClosestIndex(eventWindow[0]);
+      const endIdx = findClosestIndex(eventWindow[1]);
+      setLocalRange([startIdx, endIdx]);
+    }
+  }, [eventWindow, findClosestIndex, timestamps.length]);
   const handleSliderChange = (values: number[]) => {
     setLocalRange(values);
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
@@ -44,15 +48,23 @@ export function EventControls() {
       if (start && end) {
         setEventWindow([start, end]);
       }
-    }, 150);
+    }, 100);
   };
   const quickSelect = (hours: number) => {
-    if (!data || data.length === 0) return;
+    if (data.length === 0) return;
     const lastPoint = data[data.length - 1];
     const end = new Date(lastPoint.timestamp);
     const start = subHours(end, hours);
     setEventWindow([start.toISOString(), end.toISOString()]);
   };
+  const formattedStart = useMemo(() => {
+    const d = data[localRange[0]]?.timestamp;
+    return d ? format(new Date(d), 'MMM d, HH:mm') : 'N/A';
+  }, [data, localRange[0]]);
+  const formattedEnd = useMemo(() => {
+    const d = data[localRange[1]]?.timestamp;
+    return d ? format(new Date(d), 'MMM d, HH:mm') : 'N/A';
+  }, [data, localRange[1]]);
   return (
     <div className="space-y-6 p-6 bg-card/50 rounded-xl border border-border shadow-sm">
       <div className="flex items-center justify-between">
@@ -94,27 +106,22 @@ export function EventControls() {
           onValueChange={handleSliderChange}
           className="cursor-pointer"
         />
-        <div className="absolute inset-x-1 bottom-0 flex justify-between px-0.5">
-           {[...Array(5)].map((_, i) => (
-             <div key={i} className="w-[1px] h-1 bg-muted-foreground/20" />
-           ))}
-        </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <div className="bg-secondary/40 p-3 rounded-xl border border-border/50 transition-colors hover:border-border">
+        <div className="bg-secondary/40 p-3 rounded-xl border border-border/50">
           <p className="text-[9px] uppercase font-bold text-muted-foreground mb-1 flex items-center gap-1">
             <Clock className="w-2.5 h-2.5" /> Start
           </p>
           <p className="text-[11px] font-mono font-bold text-foreground">
-            {data[localRange[0]]?.timestamp ? format(new Date(data[localRange[0]].timestamp), 'MMM d, HH:mm') : 'N/A'}
+            {formattedStart}
           </p>
         </div>
-        <div className="bg-secondary/40 p-3 rounded-xl border border-border/50 transition-colors hover:border-border">
+        <div className="bg-secondary/40 p-3 rounded-xl border border-border/50">
           <p className="text-[9px] uppercase font-bold text-muted-foreground mb-1 flex items-center gap-1">
             <Zap className="w-2.5 h-2.5 text-orange-500" /> End
           </p>
           <p className="text-[11px] font-mono font-bold text-foreground">
-            {data[localRange[1]]?.timestamp ? format(new Date(data[localRange[1]].timestamp), 'MMM d, HH:mm') : 'N/A'}
+            {formattedEnd}
           </p>
         </div>
       </div>

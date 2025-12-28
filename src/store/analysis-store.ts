@@ -147,6 +147,7 @@ export const useAnalysisStore = create<AnalysisState>()(
               isLoading: false
             });
           } catch (error) {
+            console.error("Analysis Engine Failure:", error);
             set({ isLoading: false, results: INITIAL_RESULTS });
           }
         }, 400);
@@ -166,24 +167,28 @@ export const useAnalysisStore = create<AnalysisState>()(
   )
 );
 export const generatePythonCode = (target: string, donors: string[], window: [string, string]) => {
+  // Use the actual top contributors from the current analysis
+  const topDonors = donors.slice(0, 5);
   return `import pandas as pd
 from causalimpact import CausalImpact
-# 1. Load Data from Cloudflare Radar GraphQL API
-# Timeseries are pre-aligned to UTC for accurate regression
+# 1. Load Data
+# We recommend hourly frequency ('H') for network traffic granularity
 data = {
     'timestamp': pd.date_range(start='2024-01-01', periods=100, freq='H'),
     'y': [100] * 100, # Target: ${target}
-    ${donors.map(d => `'${d}': [100] * 100`).join(',\n    ')}
+    ${topDonors.map(d => `'${d}': [100] * 100`).join(',\n    ')}
 }
 df = pd.DataFrame(data).set_index('timestamp')
 # 2. Define Intervention Window
-# The pre_period is used to train the Bayesian Structural Time Series model
+# The pre_period is the training set for the Bayesian baseline
 pre_period = [df.index[0], pd.to_datetime('${window[0]}')]
 post_period = [pd.to_datetime('${window[1]}')]
-# 3. Run BSTS Model using CausalImpact
-# Estimates the counterfactual baseline and computes pointwise/cumulative impact
+# 3. Model Tuning
+# Note: UI results utilize an intercept adjustment for pre-event alignment.
+# CausalImpact will naturally learn this intercept through the local level component.
 ci = CausalImpact(df, pre_period, post_period)
-# 4. Summarize Causal Insights
+# 4. Results
 print(ci.summary())
-ci.plot()`;
+ci.plot()
+print("Analysis Complete")`;
 };

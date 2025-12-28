@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   ComposedChart,
   Line,
@@ -12,47 +12,58 @@ import {
   Area,
 } from 'recharts';
 import { useAnalysisStore } from '@/store/analysis-store';
-import { format } from 'date-fns';
+import { format, isValid } from 'date-fns';
 export function TrafficChart() {
   const data = useAnalysisStore(s => s.data);
   const targetCountry = useAnalysisStore(s => s.targetCountry);
   const syntheticSeries = useAnalysisStore(s => s.results.syntheticSeries);
   const eventWindow = useAnalysisStore(s => s.eventWindow);
-  const chartData = data.map((p, i) => {
-    const synthPoint = syntheticSeries[i];
-    const obs = (p[targetCountry] as number) || 0;
-    const synth = synthPoint?.value ?? null;
-    return {
-      timestamp: p.timestamp,
-      observed: obs,
-      synthetic: synth,
-      gap: synth !== null ? synth - obs : 0
-    };
-  });
+  const chartData = useMemo(() => {
+    return data.map((p, i) => {
+      const synthPoint = syntheticSeries[i];
+      const obs = (p[targetCountry] as number) || 0;
+      const synth = synthPoint?.value ?? null;
+      return {
+        timestamp: p.timestamp,
+        observed: obs,
+        synthetic: synth,
+        gap: synth !== null ? synth - obs : 0
+      };
+    });
+  }, [data, targetCountry, syntheticSeries]);
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       const obs = payload.find((p: any) => p.dataKey === 'observed')?.value;
       const synth = payload.find((p: any) => p.dataKey === 'synthetic')?.value;
       const gap = payload.find((p: any) => p.dataKey === 'gap')?.value;
+      const dateLabel = label && isValid(new Date(label)) 
+        ? format(new Date(label), 'MMM d, HH:mm') 
+        : 'Invalid Date';
       return (
-        <div className="bg-background/95 backdrop-blur-md border border-border p-4 rounded-xl shadow-2xl text-sm min-w-[180px]">
+        <div className="bg-background/95 backdrop-blur-md border border-border p-4 rounded-xl shadow-2xl text-sm min-w-[200px]">
           <p className="font-bold mb-3 text-muted-foreground border-b border-border pb-2">
-            {label ? format(new Date(label), 'MMM d, HH:mm') : 'N/A'}
+            {dateLabel}
           </p>
           <div className="space-y-2">
-            <p className="flex justify-between gap-6">
-              <span className="text-orange-500 font-bold uppercase text-[10px] tracking-wider">Observed</span>
+            <p className="flex justify-between items-center">
+              <span className="flex items-center gap-2">
+                <div className="size-1.5 rounded-full bg-orange-500" />
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Actual</span>
+              </span>
               <span className="font-mono font-bold">{typeof obs === 'number' ? obs.toFixed(2) : 'N/A'}</span>
             </p>
             {typeof synth === 'number' && (
-              <p className="flex justify-between gap-6">
-                <span className="text-blue-500 font-bold uppercase text-[10px] tracking-wider">Synthetic</span>
+              <p className="flex justify-between items-center">
+                <span className="flex items-center gap-2">
+                  <div className="size-1.5 rounded-full bg-blue-500" />
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Projected</span>
+                </span>
                 <span className="font-mono font-bold">{synth.toFixed(2)}</span>
               </p>
             )}
             {typeof gap === 'number' && (
-              <p className="flex justify-between gap-6 border-t border-border mt-2 pt-2">
-                <span className="text-foreground font-bold uppercase text-[10px] tracking-wider">Effect</span>
+              <p className="flex justify-between items-center border-t border-border mt-2 pt-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">Net Effect</span>
                 <span className={`font-mono font-bold ${gap > 0 ? 'text-destructive' : 'text-emerald-500'}`}>
                   {gap > 0 ? '-' : '+'}{Math.abs(gap).toFixed(2)}
                 </span>
@@ -64,6 +75,10 @@ export function TrafficChart() {
     }
     return null;
   };
+  const axisFormatter = (val: string) => {
+    const d = new Date(val);
+    return isValid(d) ? format(d, 'MMM d') : '';
+  };
   return (
     <div className="w-full h-[600px] bg-card/50 rounded-xl border border-border p-6 shadow-inner">
       <ResponsiveContainer width="100%" height="100%">
@@ -71,7 +86,7 @@ export function TrafficChart() {
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--muted))" />
           <XAxis
             dataKey="timestamp"
-            tickFormatter={(val) => format(new Date(val), 'MMM d')}
+            tickFormatter={axisFormatter}
             minTickGap={60}
             stroke="hsl(var(--muted-foreground))"
             fontSize={11}
@@ -94,6 +109,7 @@ export function TrafficChart() {
             stroke="hsl(var(--destructive))"
             strokeOpacity={0.2}
             strokeDasharray="4 4"
+            ifOverflow="extend"
           />
           <Area
             type="monotone"
@@ -101,6 +117,7 @@ export function TrafficChart() {
             fill="transparent"
             stroke="transparent"
             name="Gap"
+            isAnimationActive={false}
           />
           <Line
             type="monotone"
@@ -109,7 +126,7 @@ export function TrafficChart() {
             strokeWidth={3}
             dot={false}
             name="Observed"
-            animationDuration={1000}
+            animationDuration={800}
             activeDot={{ r: 6, fill: '#F38020', strokeWidth: 0 }}
           />
           <Line
@@ -120,7 +137,7 @@ export function TrafficChart() {
             strokeDasharray="6 4"
             dot={false}
             name="Synthetic"
-            animationDuration={1500}
+            animationDuration={1200}
             activeDot={{ r: 4, fill: '#3B82F6', strokeWidth: 0 }}
           />
           <Brush
@@ -128,7 +145,7 @@ export function TrafficChart() {
             height={40}
             stroke="hsl(var(--primary))"
             fill="hsl(var(--background))"
-            tickFormatter={(val) => format(new Date(val), 'MMM d')}
+            tickFormatter={axisFormatter}
             travellerWidth={10}
           />
         </ComposedChart>

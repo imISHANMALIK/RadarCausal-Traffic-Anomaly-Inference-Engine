@@ -29,23 +29,31 @@ export function fitSyntheticControl(
   donorKeys: string[]
 ): RegressionResult {
   const n = targetSeries.length;
-  const correlations = donorSeriesMatrix.map(ds => Math.max(0, calculateCorrelation(targetSeries, ds)));
-  const totalCorr = correlations.reduce((a, b) => a + b, 0) || 1;
+  if (n === 0) return { weights: {}, intercept: 0, rSquared: 0, prePeriodStdDev: 0.001 };
+  // Calculate correlations as weights
+  const rawCorrelations = donorSeriesMatrix.map(ds => Math.max(0, calculateCorrelation(targetSeries, ds)));
+  const totalCorr = rawCorrelations.reduce((a, b) => a + b, 0);
   const weights: Record<string, number> = {};
-  correlations.forEach((c, i) => {
-    weights[donorKeys[i]] = c / totalCorr;
+  const correlations = totalCorr === 0 
+    ? donorKeys.map(() => 1 / (donorKeys.length || 1)) // Fallback to equal weights if no correlation
+    : rawCorrelations.map(c => c / totalCorr);
+  correlations.forEach((w, i) => {
+    weights[donorKeys[i]] = w;
   });
   const syntheticPre = targetSeries.map((_, i) =>
-    donorSeriesMatrix.reduce((acc, ds, j) => acc + ds[i] * (correlations[j] / totalCorr), 0)
+    donorSeriesMatrix.reduce((acc, ds, j) => acc + ds[i] * correlations[j], 0)
   );
   const meanTarget = targetSeries.reduce((a, b) => a + b, 0) / n;
   const meanSynthetic = syntheticPre.reduce((a, b) => a + b, 0) / n;
   const intercept = meanTarget - meanSynthetic;
   const residuals = targetSeries.map((val, i) => val - (syntheticPre[i] + intercept));
-  const prePeriodStdDev = Math.sqrt(residuals.reduce((acc, r) => acc + r * r, 0) / n);
+  // Ensure prePeriodStdDev is never zero to prevent division by zero in classification
+  const variance = residuals.reduce((acc, r) => acc + r * r, 0) / n;
+  const prePeriodStdDev = Math.max(0.001, Math.sqrt(variance));
   const ssRes = residuals.reduce((acc, r) => acc + r * r, 0);
   const ssTot = targetSeries.reduce((acc, val) => acc + Math.pow(val - meanTarget, 2), 0);
-  const rSquared = 1 - (ssRes / (ssTot || 1));
+  // Robust R-squared check
+  const rSquared = ssTot === 0 ? 0 : Math.max(0, 1 - (ssRes / ssTot));
   return { weights, intercept, rSquared, prePeriodStdDev };
 }
 export function classifyAnomaly(
@@ -54,24 +62,24 @@ export function classifyAnomaly(
   preStdDev: number
 ): { type: AnomalyClassification; confidence: number } {
   const n = actual.length;
+  const effectiveStdDev = Math.max(0.001, preStdDev);
   if (n === 0) return { type: 'Stable', confidence: 0 };
   const residuals = actual.map((a, i) => a - synthetic[i]);
   const avgResidual = residuals.reduce((a, b) => a + b, 0) / n;
-  const maxDrop = Math.min(...residuals);
   // Z-score like measure: how many std devs away is the average drop
-  const severity = Math.abs(avgResidual) / (preStdDev || 1);
-  const confidence = Math.min(100, (severity * 20));
-  // Trend within the event window
+  const severity = Math.abs(avgResidual) / effectiveStdDev;
+  const confidence = Math.min(100, (severity * 15)); // Adjusted scaling
+  // Trend within the event window to check for recovery
   const firstHalf = residuals.slice(0, Math.floor(n / 2));
   const secondHalf = residuals.slice(Math.floor(n / 2));
-  const trend = (secondHalf.reduce((a, b) => a + b, 0) / secondHalf.length) - 
-                (firstHalf.reduce((a, b) => a + b, 0) / firstHalf.length);
-  if (avgResidual < -preStdDev * 3) {
-    if (trend > preStdDev) return { type: 'Recovering', confidence };
+  const trend = (secondHalf.reduce((a, b) => a + b, 0) / (secondHalf.length || 1)) -
+                (firstHalf.reduce((a, b) => a + b, 0) / (firstHalf.length || 1));
+  if (avgResidual < -effectiveStdDev * 3) {
+    if (trend > effectiveStdDev) return { type: 'Recovering', confidence };
     return { type: 'Abrupt Outage', confidence };
   }
-  if (avgResidual < -preStdDev) {
+  if (avgResidual < -effectiveStdDev) {
     return { type: 'Organic Shift', confidence };
   }
-  return { type: 'Stable', confidence: Math.max(0, 100 - severity * 10) };
+  return { type: 'Stable', confidence: Math.max(0, 100 - (severity * 5)) };
 }
