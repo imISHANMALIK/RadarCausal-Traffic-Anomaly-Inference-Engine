@@ -11,7 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
-import { Play, Globe, Sparkles, Cpu } from 'lucide-react';
+import { Play, Globe, Cpu } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 export function ControlPanel() {
@@ -25,10 +25,7 @@ export function ControlPanel() {
     [donorWeights]
   );
   return (
-    <div className="flex flex-col xl:flex-row items-stretch xl:items-start gap-8 p-8 bg-card rounded-3xl border border-border shadow-soft relative overflow-hidden group">
-      <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:opacity-10 transition-opacity pointer-events-none">
-        <Sparkles className="w-32 h-32 text-primary" />
-      </div>
+    <div className="flex flex-col xl:flex-row items-stretch xl:items-start gap-8 p-8 bg-card rounded-3xl border border-border shadow-soft relative overflow-hidden">
       <div className="flex flex-col gap-6 w-full xl:max-w-xs relative z-10">
         <div className="space-y-2">
           <Label className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2 mb-1">
@@ -73,30 +70,30 @@ export function ControlPanel() {
           <Label className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2">
             <Cpu className="w-3 h-3" /> Autonomous Donor Influence
           </Label>
-          <span className="text-[9px] font-mono bg-blue-500/10 text-blue-500 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
+          <span className="text-[9px] font-mono bg-blue-500/10 text-blue-600 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
             SCM Weighting
           </span>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 min-h-[100px]">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5 min-h-[100px]">
           <AnimatePresence mode="popLayout">
             {activeDonors.length > 0 ? (
               activeDonors.map(([code, weight], idx) => (
                 <motion.div
                   key={code}
                   layout
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.3, delay: idx * 0.03 }}
-                  className="space-y-1.5"
+                  transition={{ duration: 0.2, delay: idx * 0.02 }}
+                  className="space-y-2"
                 >
                   <div className="flex justify-between items-center text-[11px] font-mono">
-                    <span className="font-bold text-foreground">{code}</span>
-                    <span className="text-muted-foreground">{(weight * 100).toFixed(1)}%</span>
+                    <span className="font-bold text-foreground tracking-tight">{code}</span>
+                    <span className="text-blue-600 font-bold">{(weight * 100).toFixed(1)}%</span>
                   </div>
                   <Progress
                     value={weight * 100}
-                    className="h-1.5 bg-blue-500/10 [&>div]:bg-blue-500"
+                    className="h-2 bg-blue-500/10 [&>div]:bg-blue-500 transition-all duration-500"
                   />
                 </motion.div>
               ))

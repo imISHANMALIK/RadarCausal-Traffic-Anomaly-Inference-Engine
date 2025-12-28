@@ -114,6 +114,7 @@ export function TrafficChart() {
             stroke="hsl(var(--destructive))"
             strokeOpacity={0.15}
             strokeDasharray="3 3"
+            ifOverflow="extendDomain"
           />
           <Area
             type="monotone"
@@ -132,7 +133,6 @@ export function TrafficChart() {
             strokeOpacity={0.1}
             dot={false}
             isAnimationActive={false}
-            hoverDots={false}
           />
           <Line
             type="monotone"
