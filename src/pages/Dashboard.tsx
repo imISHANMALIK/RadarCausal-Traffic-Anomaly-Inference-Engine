@@ -14,17 +14,17 @@ import { toast } from 'sonner';
 export function Dashboard() {
   const runAnalysis = useAnalysisStore(s => s.runAnalysis);
   const saveToHistory = useAnalysisStore(s => s.saveToHistory);
-  // Primitive selectors for metrics to prevent object-reference render loops or hook errors
+  const isLoading = useAnalysisStore(s => s.isLoading);
+  // Primitive selectors for metrics
   const classification = useAnalysisStore(s => s.results.metrics?.classification);
   const confidence = useAnalysisStore(s => s.results.metrics?.confidence);
   const hasMetrics = useAnalysisStore(s => !!s.results.metrics);
   React.useEffect(() => {
     runAnalysis();
-    // Only run on mount to initialize data
   }, [runAnalysis]);
   const handleSave = () => {
     saveToHistory();
-    toast.success("Analysis saved to local history");
+    toast.success("Analysis report saved successfully");
   };
   const getStatusIcon = (type: string) => {
     switch (type) {
@@ -41,57 +41,65 @@ export function Dashboard() {
   return (
     <AppLayout container>
       <div className="max-w-7xl mx-auto">
-        <div className="space-y-8 lg:space-y-12">
-          <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-border pb-8 animate-in slide-in-from-top-2 duration-500 ease-out">
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="size-10 rounded-xl bg-orange-500/10 flex items-center justify-center">
-                  <Activity className="size-5 text-orange-500" />
+        <div className="space-y-10 md:space-y-12 lg:space-y-16">
+          <header className="flex flex-col md:flex-row md:items-center justify-between gap-8 border-b border-border pb-10 animate-in slide-in-from-top-4 duration-700 ease-out">
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="size-12 rounded-2xl bg-orange-500/10 flex items-center justify-center shadow-inner">
+                  <Activity className="size-6 text-orange-500" />
                 </div>
-                <h1 className="text-3xl md:text-4xl font-display font-bold tracking-tight text-foreground">
+                <h1 className="text-4xl md:text-5xl font-display font-bold tracking-tight text-foreground">
                   Inference Engine
                 </h1>
                 {classification && (
-                  <Badge variant={getStatusVariant(classification)} className="gap-1.5 py-1 px-3 shadow-sm border-none">
+                  <Badge variant={getStatusVariant(classification)} className="gap-2 py-1.5 px-4 shadow-sm border-none rounded-full">
                     {getStatusIcon(classification)}
-                    <span className="font-bold text-[11px] uppercase tracking-wide">{classification}</span>
+                    <span className="font-bold text-[12px] uppercase tracking-wider">{classification}</span>
                   </Badge>
                 )}
               </div>
-              <p className="text-muted-foreground text-sm md:text-base max-w-2xl text-pretty leading-relaxed">
-                Quantifying internet outages through counterfactual analysis. Select a region and window to calculate the traffic deficit.
+              <p className="text-muted-foreground text-base md:text-lg max-w-2xl text-pretty leading-relaxed font-medium">
+                Autonomous causal inference for Cloudflare Radar. Quantifying traffic deficits by constructing high-precision counterfactual baselines.
               </p>
             </div>
             {hasMetrics && confidence !== undefined && (
-              <div className="flex items-center gap-6 bg-accent/10 p-2 pl-4 rounded-2xl border border-border/50">
-                <div className="text-right border-r border-border/50 pr-4">
-                  <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-[0.2em] mb-0.5">Model Confidence</p>
-                  <p className="text-2xl font-mono font-bold text-emerald-500 leading-none">{confidence.toFixed(1)}%</p>
+              <div className="flex items-center gap-8 bg-accent/5 p-3 pl-6 rounded-3xl border border-border/50 shadow-soft backdrop-blur-sm">
+                <div className="text-right border-r border-border/50 pr-6">
+                  <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-[0.25em] mb-1">Model Confidence</p>
+                  <p className="text-3xl font-mono font-bold text-emerald-500 leading-none">{confidence.toFixed(1)}%</p>
                 </div>
-                <Button variant="default" size="sm" onClick={handleSave} className="gap-2 h-10 px-4 rounded-xl shadow-lg shadow-primary/10">
-                  <Save className="size-4" /> Save Report
+                <Button variant="default" size="lg" onClick={handleSave} className="gap-2 h-12 px-6 rounded-2xl shadow-xl shadow-primary/10 font-bold">
+                  <Save className="size-5" /> Save Analysis
                 </Button>
               </div>
             )}
           </header>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
-            <div className="lg:col-span-8 space-y-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
+            <div className="lg:col-span-8 space-y-10 relative">
+              {isLoading && (
+                <div className="absolute inset-0 bg-background/40 backdrop-blur-[1px] z-10 flex items-center justify-center rounded-3xl border border-border/20 shadow-inner">
+                  <div className="bg-card px-8 py-4 rounded-full border border-border shadow-2xl flex items-center gap-4">
+                    <div className="h-4 w-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+                    <span className="text-xs font-bold uppercase tracking-widest text-primary">Ranking Donors...</span>
+                  </div>
+                </div>
+              )}
               <ControlPanel />
-              <div className="rounded-2xl overflow-hidden border border-border shadow-soft bg-card/30 p-2">
+              <div className="rounded-3xl overflow-hidden border border-border shadow-soft bg-card/30 p-2 group hover:border-orange-500/20 transition-colors duration-500">
                 <TrafficChart />
               </div>
             </div>
-            <div className="lg:col-span-4 space-y-6">
-              <div className="sticky top-6 space-y-6">
+            <div className="lg:col-span-4 space-y-8">
+              <div className="sticky top-10 space-y-8">
                 <EventControls />
                 <ImpactMetrics />
-                <Alert className="bg-blue-500/5 border-blue-500/10 rounded-2xl py-5 px-6">
-                  <Info className="h-5 w-5 text-blue-500 mt-0.5" />
-                  <div className="ml-2">
-                    <AlertTitle className="text-sm font-bold text-blue-500 uppercase tracking-widest mb-2">Technical Guidance</AlertTitle>
-                    <AlertDescription className="text-xs text-muted-foreground/90 leading-relaxed font-medium">
-                      The <span className="text-blue-500 font-bold">dashed blue line</span> projects the traffic trajectory as if no intervention occurred.
-                      Significant deviation indicates a quantifiable event with causal significance.
+                <Alert className="bg-blue-500/5 border-blue-500/10 rounded-3xl py-6 px-8 shadow-sm">
+                  <Info className="h-6 w-6 text-blue-500 mt-0.5" />
+                  <div className="ml-3">
+                    <AlertTitle className="text-[11px] font-bold text-blue-500 uppercase tracking-widest mb-3">Model Guidance</AlertTitle>
+                    <AlertDescription className="text-sm text-muted-foreground/90 leading-relaxed font-medium">
+                      The <span className="text-blue-500 font-bold border-b border-blue-500/30">dashed baseline</span> represents the counterfactual projection. 
+                      Weights are automatically optimized to minimize pre-event residuals.
                     </AlertDescription>
                   </div>
                 </Alert>

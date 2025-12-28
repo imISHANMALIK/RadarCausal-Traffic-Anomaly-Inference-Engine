@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { TrafficPoint, generateTrafficData } from '@/lib/mock-radar';
-import { fitSyntheticControl, classifyAnomaly, AnomalyClassification } from '@/lib/causal-math';
+import { fitSyntheticControl, classifyAnomaly, AnomalyClassification, calculateCorrelation } from '@/lib/causal-math';
 export interface HistoryItem {
   id: string;
   timestamp: string;
@@ -19,12 +19,13 @@ export interface HistoryItem {
 interface AnalysisState {
   data: TrafficPoint[];
   targetCountry: string;
-  donorPool: string[];
+  donorPool: string[]; // This acts as the "Potential" pool
   eventWindow: [string, string];
   isCodeExportOpen: boolean;
   history: HistoryItem[];
   results: {
     syntheticSeries: { timestamp: string; value: number }[];
+    donorWeights: Record<string, number>;
     metrics: {
       totalLoss: number;
       pctChange: number;
@@ -59,16 +60,17 @@ export const useAnalysisStore = create<AnalysisState>()(
       history: [],
       results: {
         syntheticSeries: [],
+        donorWeights: {},
         metrics: null,
       },
       isLoading: false,
-      setTargetCountry: (code) => set({ 
+      setTargetCountry: (code) => set({
         targetCountry: code,
-        results: { syntheticSeries: [], metrics: null } 
+        results: { syntheticSeries: [], donorWeights: {}, metrics: null }
       }),
-      setEventWindow: (window) => set({ 
+      setEventWindow: (window) => set({
         eventWindow: window,
-        results: { syntheticSeries: [], metrics: null }
+        results: { syntheticSeries: [], donorWeights: {}, metrics: null }
       }),
       setCodeExportOpen: (open) => set({ isCodeExportOpen: open }),
       saveToHistory: () => {
@@ -91,13 +93,12 @@ export const useAnalysisStore = create<AnalysisState>()(
           targetCountry: item.targetCountry,
           donorPool: item.donorPool,
           eventWindow: item.eventWindow,
-          results: { syntheticSeries: [], metrics: null }
+          results: { syntheticSeries: [], donorWeights: {}, metrics: null }
         });
       },
       runAnalysis: () => {
         const { data, targetCountry, donorPool, eventWindow } = get();
         set({ isLoading: true });
-        // Use a small delay for better UX and to allow state reset to be visible
         setTimeout(() => {
           const eventStart = new Date(eventWindow[0]).getTime();
           const eventEnd = new Date(eventWindow[1]).getTime();
@@ -107,16 +108,27 @@ export const useAnalysisStore = create<AnalysisState>()(
             return;
           }
           const targetPre = prePeriod.map(p => (p[targetCountry] as number) || 0);
-          const donorPreMatrix = donorPool.map(d => prePeriod.map(p => (p[d] as number) || 0));
+          // Phase 7: Autonomous Donor Intelligence
+          // Rank all potential donors by correlation in the pre-period
+          const donorCorrelations = donorPool
+            .filter(code => code !== targetCountry)
+            .map(code => ({
+              code,
+              correlation: calculateCorrelation(targetPre, prePeriod.map(p => (p[code] as number) || 0))
+            }))
+            .sort((a, b) => b.correlation - a.correlation)
+            .slice(0, 5); // Select top 5 "Digital Twins"
+          const activeDonors = donorCorrelations.map(d => d.code);
+          const donorPreMatrix = activeDonors.map(d => prePeriod.map(p => (p[d] as number) || 0));
           if (targetPre.length === 0 || donorPreMatrix.length === 0) {
             set({ isLoading: false });
             return;
           }
           try {
-            const model = fitSyntheticControl(targetPre, donorPreMatrix, donorPool);
+            const model = fitSyntheticControl(targetPre, donorPreMatrix, activeDonors);
             const syntheticSeries = data.map(p => {
               let val = model.intercept;
-              donorPool.forEach(d => {
+              activeDonors.forEach(d => {
                 val += ((p[d] as number) || 0) * (model.weights[d] || 0);
               });
               return { timestamp: p.timestamp, value: Math.max(0, val) };
@@ -141,6 +153,7 @@ export const useAnalysisStore = create<AnalysisState>()(
             set({
               results: {
                 syntheticSeries,
+                donorWeights: model.weights,
                 metrics: {
                   totalLoss: Math.max(0, synthSum - actualSum),
                   pctChange: synthSum > 0 ? (actualSum - synthSum) / synthSum : 0,
@@ -155,7 +168,7 @@ export const useAnalysisStore = create<AnalysisState>()(
             console.error("Analysis failed", error);
             set({ isLoading: false });
           }
-        }, 400);
+        }, 600); // Slightly longer for the "Calculating" feel
       }
     }),
     {
