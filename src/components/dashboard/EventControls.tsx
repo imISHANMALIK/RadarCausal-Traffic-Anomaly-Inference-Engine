@@ -3,13 +3,13 @@ import { useAnalysisStore } from '@/store/analysis-store';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { CalendarDays, Zap } from 'lucide-react';
-import { format, subHours, subDays } from 'date-fns';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { CalendarDays, Zap, Clock } from 'lucide-react';
+import { format, subHours } from 'date-fns';
 export function EventControls() {
   const data = useAnalysisStore(s => s.data);
   const eventWindow = useAnalysisStore(s => s.eventWindow);
   const setEventWindow = useAnalysisStore(s => s.setEventWindow);
-  // Map data timestamps to slider indices
   const startIndex = data.findIndex(p => p.timestamp === eventWindow[0]);
   const endIndex = data.findIndex(p => p.timestamp === eventWindow[1]);
   const handleSliderChange = (values: number[]) => {
@@ -18,39 +18,68 @@ export function EventControls() {
     if (start && end) setEventWindow([start, end]);
   };
   const quickSelect = (hours: number) => {
-    const end = new Date();
+    const end = new Date(data[data.length - 1].timestamp);
     const start = subHours(end, hours);
     setEventWindow([start.toISOString(), end.toISOString()]);
   };
   return (
-    <div className="space-y-6 p-6 bg-card/50 rounded-xl border border-border">
+    <div className="space-y-6 p-6 bg-card/50 rounded-xl border border-border shadow-sm">
       <div className="flex items-center justify-between">
         <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-          <CalendarDays className="w-3 h-3" /> Event Window Selection
+          <CalendarDays className="w-3 h-3" /> Time Range
         </Label>
-        <div className="flex gap-2">
-          <Button variant="outline" size="xs" className="text-[10px] h-7" onClick={() => quickSelect(24)}>24H</Button>
-          <Button variant="outline" size="xs" className="text-[10px] h-7" onClick={() => quickSelect(72)}>72H</Button>
-          <Button variant="outline" size="xs" className="text-[10px] h-7" onClick={() => quickSelect(168)}>1W</Button>
-        </div>
+        <TooltipProvider>
+          <div className="flex gap-1.5">
+            {[
+              { h: 24, l: '24H' },
+              { h: 72, l: '72H' },
+              { h: 168, l: '1W' }
+            ].map(opt => (
+              <Tooltip key={opt.l}>
+                <TooltipTrigger asChild>
+                  <Button 
+                    variant="secondary" 
+                    size="sm" 
+                    className="text-[10px] h-7 px-2.5 bg-accent/20 hover:bg-accent/40" 
+                    onClick={() => quickSelect(opt.h)}
+                  >
+                    {opt.l}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p className="text-[10px]">Select last {opt.l}</p>
+                </TooltipContent>
+              </Tooltip>
+            ))}
+          </div>
+        </TooltipProvider>
       </div>
-      <div className="px-2">
+      <div className="px-1 py-2">
         <Slider
           defaultValue={[startIndex === -1 ? 0 : startIndex, endIndex === -1 ? data.length - 1 : endIndex]}
           max={data.length - 1}
           step={1}
           minStepsBetweenThumbs={5}
           onValueChange={handleSliderChange}
-          className="py-4"
+          className="cursor-pointer"
         />
       </div>
-      <div className="flex justify-between items-center text-[11px] font-mono text-muted-foreground">
-        <div className="bg-secondary px-2 py-1 rounded">
-          START: {eventWindow[0] ? format(new Date(eventWindow[0]), 'MMM d, HH:mm') : 'N/A'}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="bg-secondary/40 p-2.5 rounded-lg border border-border/50">
+          <p className="text-[9px] uppercase font-bold text-muted-foreground mb-1 flex items-center gap-1">
+            <Clock className="w-2.5 h-2.5" /> Start
+          </p>
+          <p className="text-[11px] font-mono font-medium">
+            {eventWindow[0] ? format(new Date(eventWindow[0]), 'MMM d, HH:mm') : 'N/A'}
+          </p>
         </div>
-        <Zap className="w-3 h-3 text-orange-500 animate-pulse" />
-        <div className="bg-secondary px-2 py-1 rounded">
-          END: {eventWindow[1] ? format(new Date(eventWindow[1]), 'MMM d, HH:mm') : 'N/A'}
+        <div className="bg-secondary/40 p-2.5 rounded-lg border border-border/50">
+          <p className="text-[9px] uppercase font-bold text-muted-foreground mb-1 flex items-center gap-1">
+            <Zap className="w-2.5 h-2.5 text-orange-500" /> End
+          </p>
+          <p className="text-[11px] font-mono font-medium">
+            {eventWindow[1] ? format(new Date(eventWindow[1]), 'MMM d, HH:mm') : 'N/A'}
+          </p>
         </div>
       </div>
     </div>
