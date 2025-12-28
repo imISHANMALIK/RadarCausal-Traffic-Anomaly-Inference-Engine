@@ -9,9 +9,9 @@ export function ImpactMetrics() {
   const isLoading = useAnalysisStore(s => s.isLoading);
   if (isLoading || !metrics) {
     return (
-      <div className="grid grid-cols-1 gap-8 opacity-20">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 opacity-20">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="min-h-[190px] bg-accent/20 rounded-3xl border border-dashed border-border animate-pulse" />
+          <div key={i} className="min-h-[220px] bg-accent/20 rounded-3xl border border-dashed border-border animate-pulse" />
         ))}
       </div>
     );
@@ -51,7 +51,7 @@ export function ImpactMetrics() {
     }
   ];
   return (
-    <div className="grid grid-cols-1 gap-8">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
       {dataCards.map((card, idx) => (
         <motion.div
           key={idx}
@@ -61,18 +61,18 @@ export function ImpactMetrics() {
           className="cursor-default"
         >
           <Card className={cn(
-            "bg-card/40 backdrop-blur-md border-border overflow-hidden relative group transition-all duration-500 min-h-[190px] flex flex-col justify-between rounded-3xl",
-            card.glow && "shadow-[0_0_30px_-10px_rgba(59,130,246,0.3)] border-blue-500/20"
+            "bg-card/40 backdrop-blur-md border-border overflow-hidden relative group transition-all duration-500 min-h-[220px] flex flex-col justify-between rounded-3xl p-8",
+            card.glow && "shadow-[0_0_40px_-10px_rgba(59,130,246,0.3)] border-blue-500/20"
           )}>
             <div className={cn("absolute top-0 left-0 w-1.5 h-full", card.accent)} />
-            <CardHeader className="pb-2 pt-6 px-6">
-              <CardTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground flex items-center justify-between">
+            <CardHeader className="p-0 mb-4">
+              <CardTitle className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground flex items-center justify-between">
                 <span>{card.title}</span>
-                <card.icon className={cn("w-4 h-4 shrink-0 opacity-80", card.color)} />
+                <card.icon className={cn("w-5 h-5 shrink-0 opacity-80", card.color)} />
               </CardTitle>
             </CardHeader>
-            <CardContent className="pb-8 px-6">
-              <div className={cn("text-4xl lg:text-5xl font-bold font-mono tracking-tighter break-all", card.color)}>
+            <CardContent className="p-0">
+              <div className={cn("text-2xl md:text-3xl lg:text-4xl font-bold font-mono tracking-tighter", card.color)}>
                 <motion.span
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -81,7 +81,7 @@ export function ImpactMetrics() {
                   {card.value}
                 </motion.span>
               </div>
-              <p className="text-[10px] text-muted-foreground mt-3 uppercase font-bold tracking-widest opacity-70">
+              <p className="text-[11px] text-muted-foreground mt-4 uppercase font-bold tracking-widest opacity-70 leading-relaxed">
                 {card.desc}
               </p>
             </CardContent>

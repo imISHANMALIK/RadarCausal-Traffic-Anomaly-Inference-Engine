@@ -30,7 +30,6 @@ export function CodeExport() {
     return text.split('\n').map((line, i) => {
       const isComment = line.trim().startsWith('#');
       const isImport = line.startsWith('import ') || line.startsWith('from ');
-      const isString = line.includes("'") || line.includes('"');
       if (isComment) return <div key={i} className="text-zinc-500 italic">{line}</div>;
       if (isImport) {
         return (
@@ -40,7 +39,7 @@ export function CodeExport() {
           </div>
         );
       }
-      return <div key={i} className="text-zinc-200">{line}</div>;
+      return <div key={i} className="text-zinc-300">{line}</div>;
     });
   };
   return (
@@ -60,8 +59,8 @@ export function CodeExport() {
             Export current analysis parameters using the Google CausalImpact methodology. Compatible with Cloudflare Radar GraphQL API datasets.
           </DialogDescription>
         </DialogHeader>
-        <div className="relative mt-4 border border-zinc-800 rounded-xl overflow-hidden bg-black/60 shadow-inner">
-          <div className="absolute top-4 right-4 z-10">
+        <div className="relative mt-4 border border-zinc-800 rounded-xl overflow-hidden bg-black/60 shadow-inner group">
+          <div className="absolute top-4 right-4 z-10 opacity-0 group-hover:opacity-100 transition-opacity">
             <Button
               size="sm"
               variant="secondary"

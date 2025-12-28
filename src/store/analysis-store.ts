@@ -66,14 +66,8 @@ export const useAnalysisStore = create<AnalysisState>()(
       history: [],
       results: INITIAL_RESULTS,
       isLoading: false,
-      setTargetCountry: (code) => set({
-        targetCountry: code,
-        results: INITIAL_RESULTS
-      }),
-      setEventWindow: (window) => set({
-        eventWindow: window,
-        results: INITIAL_RESULTS
-      }),
+      setTargetCountry: (code) => set({ targetCountry: code, results: INITIAL_RESULTS }),
+      setEventWindow: (window) => set({ eventWindow: window, results: INITIAL_RESULTS }),
       setCodeExportOpen: (open) => set({ isCodeExportOpen: open }),
       saveToHistory: () => {
         const { targetCountry, donorPool, eventWindow, results } = get();
@@ -86,9 +80,7 @@ export const useAnalysisStore = create<AnalysisState>()(
           eventWindow,
           metrics: { ...results.metrics }
         };
-        set((state) => ({
-          history: [newItem, ...state.history].slice(0, 20)
-        }));
+        set((state) => ({ history: [newItem, ...state.history].slice(0, 20) }));
       },
       loadFromHistory: (item) => {
         set({
@@ -102,7 +94,6 @@ export const useAnalysisStore = create<AnalysisState>()(
         const { data, targetCountry, donorPool, eventWindow } = get();
         if (!data || data.length === 0) return;
         set({ isLoading: true });
-        // Use timeout to ensure UI state transitions and simulate computation
         setTimeout(() => {
           try {
             const eventStart = new Date(eventWindow[0]).getTime();
@@ -123,32 +114,21 @@ export const useAnalysisStore = create<AnalysisState>()(
               .slice(0, 5);
             const activeDonors = donorCorrelations.map(d => d.code);
             const donorPreMatrix = activeDonors.map(d => prePeriod.map(p => (p[d] as number) || 0));
-            if (targetPre.length === 0 || activeDonors.length === 0) {
-              set({ isLoading: false, results: INITIAL_RESULTS });
-              return;
-            }
             const model = fitSyntheticControl(targetPre, donorPreMatrix, activeDonors);
             const syntheticSeries = data.map(p => {
               let val = model.intercept;
-              activeDonors.forEach(d => {
-                val += ((p[d] as number) || 0) * (model.weights[d] || 0);
-              });
+              activeDonors.forEach(d => { val += ((p[d] as number) || 0) * (model.weights[d] || 0); });
               return { timestamp: p.timestamp, value: Math.max(0, val) };
             });
             const eventActualPoints = data.filter(p => {
               const t = new Date(p.timestamp).getTime();
               return t >= eventStart && t <= eventEnd;
             });
-            const eventSynthPoints = syntheticSeries.filter(p => {
+            const actualVals = eventActualPoints.map(p => (p[targetCountry] as number) || 0);
+            const synthVals = syntheticSeries.filter(p => {
               const t = new Date(p.timestamp).getTime();
               return t >= eventStart && t <= eventEnd;
-            });
-            const actualVals = eventActualPoints.map(p => (p[targetCountry] as number) || 0);
-            const synthVals = eventSynthPoints.map(p => p.value);
-            if (actualVals.length === 0 || synthVals.length === 0) {
-              set({ isLoading: false });
-              return;
-            }
+            }).map(p => p.value);
             const { type: classification, confidence } = classifyAnomaly(actualVals, synthVals, model.prePeriodStdDev);
             const actualSum = actualVals.reduce((a, b) => a + b, 0);
             const synthSum = synthVals.reduce((a, b) => a + b, 0);
@@ -167,7 +147,6 @@ export const useAnalysisStore = create<AnalysisState>()(
               isLoading: false
             });
           } catch (error) {
-            console.error("Analysis failed", error);
             set({ isLoading: false, results: INITIAL_RESULTS });
           }
         }, 400);
@@ -181,12 +160,7 @@ export const useAnalysisStore = create<AnalysisState>()(
         targetCountry: state.targetCountry,
         donorPool: state.donorPool,
         eventWindow: state.eventWindow,
-        // Exclude large syntheticSeries from persistence for performance
-        results: {
-          ...INITIAL_RESULTS,
-          donorWeights: state.results.donorWeights,
-          metrics: state.results.metrics
-        }
+        results: { ...INITIAL_RESULTS, donorWeights: state.results.donorWeights, metrics: state.results.metrics }
       })
     }
   )
@@ -194,20 +168,22 @@ export const useAnalysisStore = create<AnalysisState>()(
 export const generatePythonCode = (target: string, donors: string[], window: [string, string]) => {
   return `import pandas as pd
 from causalimpact import CausalImpact
-# 1. Load Radar Data
-# Pre-aligned UTC timestamps from Cloudflare Radar
+# 1. Load Data from Cloudflare Radar GraphQL API
+# Timeseries are pre-aligned to UTC for accurate regression
 data = {
     'timestamp': pd.date_range(start='2024-01-01', periods=100, freq='H'),
     'y': [100] * 100, # Target: ${target}
     ${donors.map(d => `'${d}': [100] * 100`).join(',\n    ')}
 }
 df = pd.DataFrame(data).set_index('timestamp')
-# 2. Define Intervention Period
+# 2. Define Intervention Window
+# The pre_period is used to train the Bayesian Structural Time Series model
 pre_period = [df.index[0], pd.to_datetime('${window[0]}')]
 post_period = [pd.to_datetime('${window[1]}')]
 # 3. Run BSTS Model using CausalImpact
+# Estimates the counterfactual baseline and computes pointwise/cumulative impact
 ci = CausalImpact(df, pre_period, post_period)
-# 4. Summarize Results
+# 4. Summarize Causal Insights
 print(ci.summary())
 ci.plot()`;
 };
