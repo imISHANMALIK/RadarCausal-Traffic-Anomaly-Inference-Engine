@@ -11,11 +11,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Info, ShieldCheck, ShieldAlert, Sparkles, Save, Activity } from 'lucide-react';
 import { toast } from 'sonner';
+import { motion } from 'framer-motion';
+import { cn } from '@/lib/utils';
 export function Dashboard() {
   const runAnalysis = useAnalysisStore(s => s.runAnalysis);
   const saveToHistory = useAnalysisStore(s => s.saveToHistory);
   const isLoading = useAnalysisStore(s => s.isLoading);
-  // Primitive selectors for metrics
+  // Use primitive selectors strictly as per store law
   const classification = useAnalysisStore(s => s.results.metrics?.classification);
   const confidence = useAnalysisStore(s => s.results.metrics?.confidence);
   const hasMetrics = useAnalysisStore(s => !!s.results.metrics);
@@ -33,16 +35,21 @@ export function Dashboard() {
       default: return <ShieldCheck className="w-3.5 h-3.5" />;
     }
   };
-  const getStatusVariant = (type: string) => {
+  const getStatusVariant = (type: string): "destructive" | "outline" | "secondary" => {
     if (type === 'Abrupt Outage') return 'destructive';
     if (type === 'Organic Shift') return 'outline';
     return 'secondary';
   };
   return (
     <AppLayout container>
-      <div className="max-w-7xl mx-auto">
-        <div className="space-y-10 md:space-y-12 lg:space-y-16">
-          <header className="flex flex-col md:flex-row md:items-center justify-between gap-8 border-b border-border pb-10 animate-in slide-in-from-top-4 duration-700 ease-out">
+      <motion.div 
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.6 }}
+        className="max-w-7xl mx-auto"
+      >
+        <div className="space-y-12 md:space-y-16">
+          <header className="flex flex-col md:flex-row md:items-center justify-between gap-8 border-b border-border pb-12">
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-4">
                 <div className="size-12 rounded-2xl bg-orange-500/10 flex items-center justify-center shadow-inner">
@@ -74,23 +81,30 @@ export function Dashboard() {
               </div>
             )}
           </header>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 relative">
             <div className="lg:col-span-8 space-y-10 relative">
-              {isLoading && (
-                <div className="absolute inset-0 bg-background/40 backdrop-blur-[1px] z-10 flex items-center justify-center rounded-3xl border border-border/20 shadow-inner">
-                  <div className="bg-card px-8 py-4 rounded-full border border-border shadow-2xl flex items-center gap-4">
-                    <div className="h-4 w-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-                    <span className="text-xs font-bold uppercase tracking-widest text-primary">Ranking Donors...</span>
-                  </div>
-                </div>
-              )}
+              <AnimatePresence>
+                {isLoading && (
+                  <motion.div 
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="absolute inset-0 bg-background/60 backdrop-blur-xl z-20 flex items-center justify-center rounded-3xl border border-border/20 shadow-2xl"
+                  >
+                    <div className="bg-card px-10 py-5 rounded-full border border-border shadow-2xl flex items-center gap-4">
+                      <div className="h-5 w-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+                      <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Ranking Donors...</span>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
               <ControlPanel />
-              <div className="rounded-3xl overflow-hidden border border-border shadow-soft bg-card/30 p-2 group hover:border-orange-500/20 transition-colors duration-500">
+              <div className="rounded-3xl overflow-hidden border border-border shadow-soft bg-card/30 p-2 group hover:border-orange-500/20 transition-all duration-500">
                 <TrafficChart />
               </div>
             </div>
-            <div className="lg:col-span-4 space-y-8">
-              <div className="sticky top-10 space-y-8">
+            <div className="lg:col-span-4 space-y-10">
+              <div className="sticky top-10 space-y-10">
                 <EventControls />
                 <ImpactMetrics />
                 <Alert className="bg-blue-500/5 border-blue-500/10 rounded-3xl py-6 px-8 shadow-sm">
@@ -98,7 +112,7 @@ export function Dashboard() {
                   <div className="ml-3">
                     <AlertTitle className="text-[11px] font-bold text-blue-500 uppercase tracking-widest mb-3">Model Guidance</AlertTitle>
                     <AlertDescription className="text-sm text-muted-foreground/90 leading-relaxed font-medium">
-                      The <span className="text-blue-500 font-bold border-b border-blue-500/30">dashed baseline</span> represents the counterfactual projection. 
+                      The <span className="text-blue-500 font-bold border-b border-blue-500/30">dashed baseline</span> represents the counterfactual projection.
                       Weights are automatically optimized to minimize pre-event residuals.
                     </AlertDescription>
                   </div>
@@ -108,7 +122,7 @@ export function Dashboard() {
           </div>
           <CodeExport />
         </div>
-      </div>
+      </motion.div>
     </AppLayout>
   );
 }

@@ -16,24 +16,25 @@ export interface HistoryItem {
     confidence: number;
   };
 }
+interface AnalysisResults {
+  syntheticSeries: { timestamp: string; value: number }[];
+  donorWeights: Record<string, number>;
+  metrics: {
+    totalLoss: number;
+    pctChange: number;
+    rSquared: number;
+    classification: AnomalyClassification;
+    confidence: number;
+  } | null;
+}
 interface AnalysisState {
   data: TrafficPoint[];
   targetCountry: string;
-  donorPool: string[]; // This acts as the "Potential" pool
+  donorPool: string[];
   eventWindow: [string, string];
   isCodeExportOpen: boolean;
   history: HistoryItem[];
-  results: {
-    syntheticSeries: { timestamp: string; value: number }[];
-    donorWeights: Record<string, number>;
-    metrics: {
-      totalLoss: number;
-      pctChange: number;
-      rSquared: number;
-      classification: AnomalyClassification;
-      confidence: number;
-    } | null;
-  };
+  results: AnalysisResults;
   isLoading: boolean;
   setTargetCountry: (code: string) => void;
   setEventWindow: (window: [string, string]) => void;
@@ -49,6 +50,11 @@ const getInitialEventWindow = (): [string, string] => {
   start.setMinutes(0, 0, 0);
   return [start.toISOString(), now.toISOString()];
 };
+const INITIAL_RESULTS: AnalysisResults = {
+  syntheticSeries: [],
+  donorWeights: {},
+  metrics: null,
+};
 export const useAnalysisStore = create<AnalysisState>()(
   persist(
     (set, get) => ({
@@ -58,19 +64,15 @@ export const useAnalysisStore = create<AnalysisState>()(
       eventWindow: getInitialEventWindow(),
       isCodeExportOpen: false,
       history: [],
-      results: {
-        syntheticSeries: [],
-        donorWeights: {},
-        metrics: null,
-      },
+      results: INITIAL_RESULTS,
       isLoading: false,
       setTargetCountry: (code) => set({
         targetCountry: code,
-        results: { syntheticSeries: [], donorWeights: {}, metrics: null }
+        results: INITIAL_RESULTS
       }),
       setEventWindow: (window) => set({
         eventWindow: window,
-        results: { syntheticSeries: [], donorWeights: {}, metrics: null }
+        results: INITIAL_RESULTS
       }),
       setCodeExportOpen: (open) => set({ isCodeExportOpen: open }),
       saveToHistory: () => {
@@ -93,38 +95,38 @@ export const useAnalysisStore = create<AnalysisState>()(
           targetCountry: item.targetCountry,
           donorPool: item.donorPool,
           eventWindow: item.eventWindow,
-          results: { syntheticSeries: [], donorWeights: {}, metrics: null }
+          results: INITIAL_RESULTS
         });
       },
       runAnalysis: () => {
         const { data, targetCountry, donorPool, eventWindow } = get();
+        if (!data || data.length === 0) return;
         set({ isLoading: true });
+        // Use timeout to ensure UI state transitions and simulate computation
         setTimeout(() => {
-          const eventStart = new Date(eventWindow[0]).getTime();
-          const eventEnd = new Date(eventWindow[1]).getTime();
-          const prePeriod = data.filter(p => new Date(p.timestamp).getTime() < eventStart);
-          if (prePeriod.length < 10) {
-            set({ isLoading: false });
-            return;
-          }
-          const targetPre = prePeriod.map(p => (p[targetCountry] as number) || 0);
-          // Phase 7: Autonomous Donor Intelligence
-          // Rank all potential donors by correlation in the pre-period
-          const donorCorrelations = donorPool
-            .filter(code => code !== targetCountry)
-            .map(code => ({
-              code,
-              correlation: calculateCorrelation(targetPre, prePeriod.map(p => (p[code] as number) || 0))
-            }))
-            .sort((a, b) => b.correlation - a.correlation)
-            .slice(0, 5); // Select top 5 "Digital Twins"
-          const activeDonors = donorCorrelations.map(d => d.code);
-          const donorPreMatrix = activeDonors.map(d => prePeriod.map(p => (p[d] as number) || 0));
-          if (targetPre.length === 0 || donorPreMatrix.length === 0) {
-            set({ isLoading: false });
-            return;
-          }
           try {
+            const eventStart = new Date(eventWindow[0]).getTime();
+            const eventEnd = new Date(eventWindow[1]).getTime();
+            const prePeriod = data.filter(p => new Date(p.timestamp).getTime() < eventStart);
+            if (prePeriod.length < 5) {
+              set({ isLoading: false, results: INITIAL_RESULTS });
+              return;
+            }
+            const targetPre = prePeriod.map(p => (p[targetCountry] as number) || 0);
+            const donorCorrelations = donorPool
+              .filter(code => code !== targetCountry)
+              .map(code => ({
+                code,
+                correlation: calculateCorrelation(targetPre, prePeriod.map(p => (p[code] as number) || 0))
+              }))
+              .sort((a, b) => b.correlation - a.correlation)
+              .slice(0, 5);
+            const activeDonors = donorCorrelations.map(d => d.code);
+            const donorPreMatrix = activeDonors.map(d => prePeriod.map(p => (p[d] as number) || 0));
+            if (targetPre.length === 0 || activeDonors.length === 0) {
+              set({ isLoading: false, results: INITIAL_RESULTS });
+              return;
+            }
             const model = fitSyntheticControl(targetPre, donorPreMatrix, activeDonors);
             const syntheticSeries = data.map(p => {
               let val = model.intercept;
@@ -143,7 +145,7 @@ export const useAnalysisStore = create<AnalysisState>()(
             });
             const actualVals = eventActualPoints.map(p => (p[targetCountry] as number) || 0);
             const synthVals = eventSynthPoints.map(p => p.value);
-            if (actualVals.length === 0) {
+            if (actualVals.length === 0 || synthVals.length === 0) {
               set({ isLoading: false });
               return;
             }
@@ -166,9 +168,9 @@ export const useAnalysisStore = create<AnalysisState>()(
             });
           } catch (error) {
             console.error("Analysis failed", error);
-            set({ isLoading: false });
+            set({ isLoading: false, results: INITIAL_RESULTS });
           }
-        }, 600); // Slightly longer for the "Calculating" feel
+        }, 400);
       }
     }),
     {
@@ -178,7 +180,13 @@ export const useAnalysisStore = create<AnalysisState>()(
         history: state.history,
         targetCountry: state.targetCountry,
         donorPool: state.donorPool,
-        eventWindow: state.eventWindow
+        eventWindow: state.eventWindow,
+        // Exclude large syntheticSeries from persistence for performance
+        results: {
+          ...INITIAL_RESULTS,
+          donorWeights: state.results.donorWeights,
+          metrics: state.results.metrics
+        }
       })
     }
   )
@@ -187,7 +195,7 @@ export const generatePythonCode = (target: string, donors: string[], window: [st
   return `import pandas as pd
 from causalimpact import CausalImpact
 # 1. Load Radar Data
-# Using Cloudflare Radar GraphQL API patterns
+# Pre-aligned UTC timestamps from Cloudflare Radar
 data = {
     'timestamp': pd.date_range(start='2024-01-01', periods=100, freq='H'),
     'y': [100] * 100, # Target: ${target}
