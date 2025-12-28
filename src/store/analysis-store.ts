@@ -55,7 +55,7 @@ const INITIAL_RESULTS: AnalysisResults = {
   donorWeights: {},
   metrics: null,
 };
-let analysisDebounceTimer: NodeJS.Timeout | null = null;
+let analysisDebounceTimer: any = null;
 export const useAnalysisStore = create<AnalysisState>()(
   persist(
     (set, get) => ({
@@ -77,7 +77,10 @@ export const useAnalysisStore = create<AnalysisState>()(
       },
       setCodeExportOpen: (open) => set({ isCodeExportOpen: open }),
       saveToHistory: () => {
-        const { targetCountry, donorPool, eventWindow, results } = get();
+        const targetCountry = get().targetCountry;
+        const donorPool = get().donorPool;
+        const eventWindow = get().eventWindow;
+        const results = get().results;
         if (!results.metrics || results.syntheticSeries.length === 0) return;
         const newItem: HistoryItem = {
           id: crypto.randomUUID(),
@@ -99,7 +102,10 @@ export const useAnalysisStore = create<AnalysisState>()(
         get().runAnalysis();
       },
       runAnalysis: () => {
-        const { data, targetCountry, donorPool, eventWindow, isLoading } = get();
+        const data = get().data;
+        const targetCountry = get().targetCountry;
+        const donorPool = get().donorPool;
+        const eventWindow = get().eventWindow;
         if (!data || data.length === 0) return;
         if (analysisDebounceTimer) clearTimeout(analysisDebounceTimer);
         analysisDebounceTimer = setTimeout(() => {
@@ -112,12 +118,12 @@ export const useAnalysisStore = create<AnalysisState>()(
               set({ isLoading: false, results: INITIAL_RESULTS });
               return;
             }
-            // Refined donor selection: ignore donors with zero variance
             const targetPre = prePeriod.map(p => (p[targetCountry] as number) || 0);
             const availableDonors = donorPool.filter(code => {
               if (code === targetCountry) return false;
               const values = prePeriod.map(p => (p[code] as number) || 0);
-              const variance = values.reduce((acc, v) => acc + Math.pow(v - (values.reduce((a, b) => a + b, 0) / values.length), 2), 0);
+              const mean = values.reduce((a, b) => a + b, 0) / values.length;
+              const variance = values.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0);
               return variance > 0;
             });
             if (availableDonors.length === 0) {
@@ -180,7 +186,11 @@ export const useAnalysisStore = create<AnalysisState>()(
         targetCountry: state.targetCountry,
         donorPool: state.donorPool,
         eventWindow: state.eventWindow,
-        results: { ...INITIAL_RESULTS, donorWeights: state.results.donorWeights, metrics: state.results.metrics }
+        results: { 
+          syntheticSeries: state.results.syntheticSeries,
+          donorWeights: state.results.donorWeights, 
+          metrics: state.results.metrics 
+        }
       })
     }
   )
@@ -196,7 +206,6 @@ Methodology: Bayesian Structural Time Series (BSTS) / Synthetic Control
 import pandas as pd
 from causalimpact import CausalImpact
 # 1. Load Data
-# Data should ideally be aligned by UTC to handle cross-timezone seasonality
 data = {
     'timestamp': pd.date_range(start='2024-01-01', periods=100, freq='H'),
     'y': [100] * 100, # Target country: ${target}
@@ -204,11 +213,9 @@ data = {
 }
 df = pd.DataFrame(data).set_index('timestamp')
 # 2. Define Intervention Window
-# Pre-period is used to train the baseline; Post-period measures the divergence
 pre_period = [df.index[0], pd.to_datetime('${window[0]}')]
 post_period = [pd.to_datetime('${window[1]}')]
 # 3. Model Initialization
-# Python causalimpact uses Markov Chain Monte Carlo (MCMC) for robust CI calculation
 ci = CausalImpact(df, pre_period, post_period)
 # 4. Results & Reporting
 print(ci.summary())

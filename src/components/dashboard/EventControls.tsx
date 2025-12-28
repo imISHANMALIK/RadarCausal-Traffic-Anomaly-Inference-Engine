@@ -10,8 +10,7 @@ export function EventControls() {
   const data = useAnalysisStore(s => s.data);
   const eventWindow = useAnalysisStore(s => s.eventWindow);
   const setEventWindow = useAnalysisStore(s => s.setEventWindow);
-  const debounceTimer = useRef<NodeJS.Timeout | null>(null);
-  // Pre-calculate numeric timestamps for fast lookup
+  const debounceTimer = useRef<any>(null);
   const timestamps = useMemo(() =>
     data.map(p => new Date(p.timestamp).getTime()),
     [data]
@@ -21,13 +20,17 @@ export function EventControls() {
     const target = new Date(isoString).getTime();
     let low = 0;
     let high = timestamps.length - 1;
+    let closest = 0;
     while (low <= high) {
       const mid = Math.floor((low + high) / 2);
       if (timestamps[mid] === target) return mid;
+      if (Math.abs(timestamps[mid] - target) < Math.abs(timestamps[closest] - target)) {
+        closest = mid;
+      }
       if (timestamps[mid] < target) low = mid + 1;
       else high = mid - 1;
     }
-    return Math.min(Math.max(0, low), timestamps.length - 1);
+    return closest;
   }, [timestamps]);
   const [localRange, setLocalRange] = useState<number[]>([0, 0]);
   useEffect(() => {
@@ -36,7 +39,7 @@ export function EventControls() {
       const endIdx = findClosestIndex(eventWindow[1]);
       setLocalRange([startIdx, endIdx]);
     }
-  }, [eventWindow, findClosestIndex, timestamps.length]);
+  }, [eventWindow, findClosestIndex, timestamps]);
   useEffect(() => {
     return () => {
       if (debounceTimer.current) clearTimeout(debounceTimer.current);
