@@ -166,7 +166,7 @@ export const generatePythonCode = (target: string, donors: string[], window: [st
   return `import pandas as pd
 from causalimpact import CausalImpact
 # 1. Load Radar Data
-# In practice, use the Cloudflare Radar GraphQL API
+# Using Cloudflare Radar GraphQL API patterns
 data = {
     'timestamp': pd.date_range(start='2024-01-01', periods=100, freq='H'),
     'y': [100] * 100, # Target: ${target}
@@ -176,9 +176,9 @@ df = pd.DataFrame(data).set_index('timestamp')
 # 2. Define Intervention Period
 pre_period = [df.index[0], pd.to_datetime('${window[0]}')]
 post_period = [pd.to_datetime('${window[1]}')]
-# 3. Run BSTS Model
+# 3. Run BSTS Model using CausalImpact
 ci = CausalImpact(df, pre_period, post_period)
-# 4. Results
+# 4. Summarize Results
 print(ci.summary())
 ci.plot()`;
 };
