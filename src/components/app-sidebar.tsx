@@ -1,9 +1,9 @@
 import React from "react";
-import { 
-  BarChart3, 
-  BookOpen, 
-  Code2, 
-  Settings, 
+import { Link, useLocation } from "react-router-dom";
+import {
+  BarChart3,
+  BookOpen,
+  Code2,
   ShieldAlert,
   History,
   Info
@@ -19,7 +19,10 @@ import {
   SidebarMenuButton,
   SidebarGroupLabel,
 } from "@/components/ui/sidebar";
+import { useAnalysisStore } from "@/store/analysis-store";
 export function AppSidebar(): JSX.Element {
+  const location = useLocation();
+  const setCodeExportOpen = useAnalysisStore(s => s.setCodeExportOpen);
   return (
     <Sidebar variant="floating" collapsible="icon">
       <SidebarHeader>
@@ -38,9 +41,11 @@ export function AppSidebar(): JSX.Element {
           <SidebarGroupLabel>Analysis</SidebarGroupLabel>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton isActive tooltip="Inference Engine">
-                <BarChart3 />
-                <span>Inference Engine</span>
+              <SidebarMenuButton asChild isActive={location.pathname === "/"} tooltip="Inference Engine">
+                <Link to="/">
+                  <BarChart3 />
+                  <span>Inference Engine</span>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
@@ -55,13 +60,15 @@ export function AppSidebar(): JSX.Element {
           <SidebarGroupLabel>Resources</SidebarGroupLabel>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton tooltip="Methodology">
-                <BookOpen />
-                <span>Methodology</span>
+              <SidebarMenuButton asChild isActive={location.pathname === "/methodology"} tooltip="Methodology">
+                <Link to="/methodology">
+                  <BookOpen />
+                  <span>Methodology</span>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton tooltip="Export Code">
+              <SidebarMenuButton tooltip="Export Code" onClick={() => setCodeExportOpen(true)}>
                 <Code2 />
                 <span>Python Export</span>
               </SidebarMenuButton>
