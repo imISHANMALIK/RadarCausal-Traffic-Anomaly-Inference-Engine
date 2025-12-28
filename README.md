@@ -1,7 +1,7 @@
 # Cloudflare React + Hono Starter Template
 
 [![Deploy to Cloudflare](https://dc9tbs4a0up9f.cloudfront.net/play-button-v1.svg)](https://deploy.workers.cloudflare.com/)  
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/imISHANMALIK/generated-app-20251228-012055)
 
 A production-ready full-stack template for Cloudflare Workers and Pages. Features a modern React frontend with shadcn/ui, Tailwind CSS, and a Hono-powered API backend. Includes type-safe TypeScript, TanStack Query, and seamless development-to-deployment workflow.
 
@@ -34,7 +34,7 @@ A production-ready full-stack template for Cloudflare Workers and Pages. Feature
 ## ⚡ Quick Start
 
 1. **One-click deploy**:
-   [cloudflarebutton]
+   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/imISHANMALIK/generated-app-20251228-012055)
 
 2. **Or clone and run locally**:
    ```bash
@@ -122,7 +122,7 @@ bun run deploy
 4. Custom domain: Add via Cloudflare Dashboard
 
 **One-click**:
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/imISHANMALIK/generated-app-20251228-012055)
 
 Assets served via Cloudflare Pages, API via Workers. Automatic SPA routing.
 
