@@ -78,7 +78,8 @@ function updateWranglerJsonc() {
 
 function runSetupCommands() {
     const commands = [
-    "bun add simple-statistics@^7.8.4"
+    "bun add simple-statistics@^7.8.4",
+    "bun add date-fns"
 ];
     
     if (commands.length === 0) {
