@@ -1,4 +1,4 @@
-import { addDays, format, startOfDay } from 'date-fns';
+import { addDays, startOfDay } from 'date-fns';
 export interface TrafficPoint {
   timestamp: string;
   [countryCode: string]: number | string;
@@ -18,26 +18,23 @@ export const COUNTRIES = [
 export function generateTrafficData(days: number = 30): TrafficPoint[] {
   const data: TrafficPoint[] = [];
   const start = startOfDay(addDays(new Date(), -days));
-  // Anomaly parameters (hardcoded for demo consistency)
   const anomalyTarget = 'IR';
-  const anomalyStart = Math.floor(days * 0.7); 
+  const anomalyStart = Math.floor(days * 0.7);
   const anomalyDuration = 5;
   for (let d = 0; d < days; d++) {
     for (let h = 0; h < 24; h++) {
       const date = addDays(start, d);
-      date.setHours(h);
+      date.setHours(h, 0, 0, 0); // Strictly align to hour
       const timestamp = date.toISOString();
       const point: TrafficPoint = { timestamp };
       COUNTRIES.forEach((c) => {
-        // Seasonality: Daily Sine Wave + Noise
         const dailyCycle = Math.sin((h / 24) * Math.PI * 2 - Math.PI / 2) * 20 + 30;
-        const noise = (Math.random() - 0.5) * 5;
+        const noise = (Math.random() - 0.5) * 8; // Increased noise for realism
         const trendEffect = d * c.trend;
         let value = c.base + dailyCycle + noise + trendEffect;
-        // Inject Outage in target
         if (c.code === anomalyTarget && d >= anomalyStart && d < anomalyStart + anomalyDuration) {
           const recoveryFactor = (d - anomalyStart) / anomalyDuration;
-          const drop = 0.7 * (1 - recoveryFactor * 0.5); // 70% drop recovering slowly
+          const drop = 0.75 * (1 - recoveryFactor * 0.4); 
           value *= (1 - drop);
         }
         point[c.code] = Math.max(0, value);

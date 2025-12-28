@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useAnalysisStore } from '@/store/analysis-store';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
@@ -10,14 +10,37 @@ export function EventControls() {
   const data = useAnalysisStore(s => s.data);
   const eventWindow = useAnalysisStore(s => s.eventWindow);
   const setEventWindow = useAnalysisStore(s => s.setEventWindow);
-  const startIndex = data.findIndex(p => p.timestamp === eventWindow[0]);
-  const endIndex = data.findIndex(p => p.timestamp === eventWindow[1]);
+  const findClosestIndex = useCallback((timestamp: string) => {
+    const target = new Date(timestamp).getTime();
+    let closest = 0;
+    let minDiff = Infinity;
+    for (let i = 0; i < data.length; i++) {
+      const diff = Math.abs(new Date(data[i].timestamp).getTime() - target);
+      if (diff < minDiff) {
+        minDiff = diff;
+        closest = i;
+      }
+    }
+    return closest;
+  }, [data]);
+  const [localRange, setLocalRange] = useState<number[]>([
+    findClosestIndex(eventWindow[0]),
+    findClosestIndex(eventWindow[1])
+  ]);
+  useEffect(() => {
+    setLocalRange([
+      findClosestIndex(eventWindow[0]),
+      findClosestIndex(eventWindow[1])
+    ]);
+  }, [eventWindow, findClosestIndex]);
   const handleSliderChange = (values: number[]) => {
+    setLocalRange(values);
     const start = data[values[0]]?.timestamp;
     const end = data[values[1]]?.timestamp;
     if (start && end) setEventWindow([start, end]);
   };
   const quickSelect = (hours: number) => {
+    if (data.length === 0) return;
     const end = new Date(data[data.length - 1].timestamp);
     const start = subHours(end, hours);
     setEventWindow([start.toISOString(), end.toISOString()]);
@@ -37,10 +60,10 @@ export function EventControls() {
             ].map(opt => (
               <Tooltip key={opt.l}>
                 <TooltipTrigger asChild>
-                  <Button 
-                    variant="secondary" 
-                    size="sm" 
-                    className="text-[10px] h-7 px-2.5 bg-accent/20 hover:bg-accent/40" 
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="text-[10px] h-7 px-2.5 bg-accent/20 hover:bg-accent/40"
                     onClick={() => quickSelect(opt.h)}
                   >
                     {opt.l}
@@ -56,7 +79,7 @@ export function EventControls() {
       </div>
       <div className="px-1 py-2">
         <Slider
-          defaultValue={[startIndex === -1 ? 0 : startIndex, endIndex === -1 ? data.length - 1 : endIndex]}
+          value={localRange}
           max={data.length - 1}
           step={1}
           minStepsBetweenThumbs={5}
