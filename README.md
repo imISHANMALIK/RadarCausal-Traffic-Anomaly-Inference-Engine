@@ -1,8 +1,5 @@
 # Cloudflare React + Hono Starter Template
 
-[![Deploy to Cloudflare](https://dc9tbs4a0up9f.cloudfront.net/play-button-v1.svg)](https://deploy.workers.cloudflare.com/)  
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/imISHANMALIK/generated-app-20251228-012055)
-
 A production-ready full-stack template for Cloudflare Workers and Pages. Features a modern React frontend with shadcn/ui, Tailwind CSS, and a Hono-powered API backend. Includes type-safe TypeScript, TanStack Query, and seamless development-to-deployment workflow.
 
 ## 🚀 Features
@@ -144,4 +141,4 @@ MIT License. See [LICENSE](LICENSE) for details.
 - [shadcn/ui](https://ui.shadcn.com/)
 - Issues: Open a GitHub issue
 
-Built with ❤️ for Cloudflare edge.
+Built with ❤️ by **Ishan Malik** for Cloudflare edge.
