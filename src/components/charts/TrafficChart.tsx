@@ -36,38 +36,38 @@ export function TrafficChart() {
       const obs = payload.find((p: any) => p.dataKey === 'observed')?.value;
       const synth = payload.find((p: any) => p.dataKey === 'synthetic')?.value;
       const gap = payload.find((p: any) => p.dataKey === 'gap')?.value;
-      const dateLabel = label && isValid(new Date(label)) 
-        ? format(new Date(label), 'MMM d, HH:mm') 
+      const dateLabel = label && isValid(new Date(label))
+        ? format(new Date(label), 'MMM d, HH:mm')
         : 'Invalid Date';
       return (
         <div className="bg-background/95 backdrop-blur-md border border-border p-4 rounded-xl shadow-2xl text-sm min-w-[200px]">
-          <p className="font-bold mb-3 text-muted-foreground border-b border-border pb-2">
+          <div className="font-bold mb-3 text-muted-foreground border-b border-border pb-2">
             {dateLabel}
-          </p>
+          </div>
           <div className="space-y-2">
-            <p className="flex justify-between items-center">
+            <div className="flex justify-between items-center">
               <span className="flex items-center gap-2">
-                <div className="size-1.5 rounded-full bg-orange-500" />
+                <span className="size-1.5 rounded-full bg-orange-500" />
                 <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Actual</span>
               </span>
               <span className="font-mono font-bold">{typeof obs === 'number' ? obs.toFixed(2) : 'N/A'}</span>
-            </p>
+            </div>
             {typeof synth === 'number' && (
-              <p className="flex justify-between items-center">
+              <div className="flex justify-between items-center">
                 <span className="flex items-center gap-2">
-                  <div className="size-1.5 rounded-full bg-blue-500" />
+                  <span className="size-1.5 rounded-full bg-blue-500" />
                   <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Projected</span>
                 </span>
                 <span className="font-mono font-bold">{synth.toFixed(2)}</span>
-              </p>
+              </div>
             )}
             {typeof gap === 'number' && (
-              <p className="flex justify-between items-center border-t border-border mt-2 pt-2">
+              <div className="flex justify-between items-center border-t border-border mt-2 pt-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">Net Effect</span>
                 <span className={`font-mono font-bold ${gap > 0 ? 'text-destructive' : 'text-emerald-500'}`}>
                   {gap > 0 ? '-' : '+'}{Math.abs(gap).toFixed(2)}
                 </span>
-              </p>
+              </div>
             )}
           </div>
         </div>
@@ -80,7 +80,7 @@ export function TrafficChart() {
     return isValid(d) ? format(d, 'MMM d') : '';
   };
   return (
-    <div className="w-full h-[600px] bg-card/50 rounded-xl border border-border p-6 shadow-inner">
+    <div className="w-full h-full min-h-[500px] bg-card/50 rounded-xl border border-border p-6 shadow-inner">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--muted))" />
@@ -109,7 +109,7 @@ export function TrafficChart() {
             stroke="hsl(var(--destructive))"
             strokeOpacity={0.2}
             strokeDasharray="4 4"
-            ifOverflow="extend"
+            ifOverflow="visible"
           />
           <Area
             type="monotone"

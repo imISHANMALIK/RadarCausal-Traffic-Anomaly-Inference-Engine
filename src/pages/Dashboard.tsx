@@ -44,8 +44,8 @@ export function Dashboard() {
     <AppLayout>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="py-8 md:py-10 lg:py-12">
-          <div className="space-y-12 md:space-y-16">
-            <header className="flex flex-col md:flex-row md:items-center justify-between gap-8 border-b border-border pb-12">
+          <div className="space-y-10 md:space-y-12">
+            <header className="flex flex-col md:flex-row md:items-center justify-between gap-8 border-b border-border pb-10">
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center gap-4">
                   <div className="size-12 rounded-2xl bg-orange-500/10 flex items-center justify-center shadow-inner">
@@ -66,61 +66,60 @@ export function Dashboard() {
                 </p>
               </div>
               {hasMetrics && (
-                <div className="flex items-center gap-8 bg-accent/5 p-3 pl-6 rounded-3xl border border-border/50 shadow-soft backdrop-blur-sm">
+                <div className="flex items-center gap-6 bg-accent/5 p-3 pl-6 rounded-3xl border border-border/50 shadow-soft backdrop-blur-sm">
                   <div className="text-right border-r border-border/50 pr-6">
-                    <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-[0.25em] mb-1">Model Confidence</p>
-                    <p className={`text-3xl font-mono font-bold leading-none ${confidence > 90 ? 'text-emerald-500' : confidence < 70 ? 'text-amber-500' : 'text-blue-500'}`}>
+                    <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-[0.25em] mb-1">Confidence</p>
+                    <p className={`text-2xl font-mono font-bold leading-none ${confidence > 90 ? 'text-emerald-500' : confidence < 70 ? 'text-amber-500' : 'text-blue-500'}`}>
                       {confidence.toFixed(1)}%
                     </p>
                   </div>
                   <Button variant="default" size="lg" onClick={handleSave} className="gap-2 h-12 px-6 rounded-2xl shadow-xl shadow-primary/10 font-bold">
-                    <Save className="size-5" /> Save Analysis
+                    <Save className="size-5" /> Save
                   </Button>
                 </div>
               )}
             </header>
-            <motion.div 
-              layout 
-              className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14"
-            >
-              <div className="lg:col-span-8 space-y-10 relative">
-                <AnimatePresence>
-                  {isLoading && (
-                    <motion.div 
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      className="absolute inset-0 bg-background/60 backdrop-blur-xl z-20 flex items-center justify-center rounded-3xl border border-border/20"
-                    >
-                      <div className="bg-card px-10 py-5 rounded-full border border-border shadow-2xl flex items-center gap-4">
-                        <div className="h-5 w-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-                        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Optimizing Model...</span>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
+              <div className="lg:col-span-12">
                 <ControlPanel />
-                <div className="rounded-3xl overflow-hidden border border-border shadow-soft bg-card/30 p-2 group hover:border-orange-500/20 transition-all duration-500">
+              </div>
+              <div className="lg:col-span-9 space-y-8 min-h-[600px] flex flex-col">
+                <div className="flex-1 rounded-3xl overflow-hidden border border-border shadow-soft bg-card/30 p-2 group hover:border-orange-500/20 transition-all duration-500 relative">
+                  <AnimatePresence>
+                    {isLoading && (
+                      <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="absolute inset-0 bg-background/60 backdrop-blur-xl z-20 flex items-center justify-center rounded-3xl border border-border/20"
+                      >
+                        <div className="bg-card px-10 py-5 rounded-full border border-border shadow-2xl flex items-center gap-4">
+                          <div className="h-5 w-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+                          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Computing Weights...</span>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                   <TrafficChart />
                 </div>
-                <ImpactMetrics />
               </div>
-              <div className="lg:col-span-4 space-y-10">
-                <div className="sticky top-10 space-y-10">
+              <div className="lg:col-span-3 space-y-8">
+                <div className="sticky top-10 space-y-8">
+                  <ImpactMetrics layout="stack" />
                   <EventControls />
-                  <Alert className="bg-blue-500/5 border-blue-500/10 rounded-3xl py-6 px-8 shadow-sm">
-                    <Info className="h-6 w-6 text-blue-500 mt-0.5" />
+                  <Alert className="bg-blue-500/5 border-blue-500/10 rounded-3xl py-6 px-6 shadow-sm">
+                    <Info className="h-5 w-5 text-blue-500 mt-0.5" />
                     <div className="ml-3">
-                      <AlertTitle className="text-[11px] font-bold text-blue-500 uppercase tracking-widest mb-3">Model Guidance</AlertTitle>
-                      <AlertDescription className="text-sm text-muted-foreground/90 leading-relaxed font-medium text-pretty">
-                        The <span className="text-blue-500 font-bold border-b border-blue-500/30">dashed baseline</span> represents the counterfactual projection.
-                        Weights are automatically optimized to minimize pre-event residuals using Synthetic Control.
+                      <AlertTitle className="text-[10px] font-bold text-blue-500 uppercase tracking-widest mb-2">Model Guidance</AlertTitle>
+                      <AlertDescription className="text-xs text-muted-foreground/90 leading-relaxed font-medium text-pretty">
+                        The <span className="text-blue-500 font-bold">dashed baseline</span> represents the counterfactual projection.
+                        Weights are optimized to minimize pre-event residuals.
                       </AlertDescription>
                     </div>
                   </Alert>
                 </div>
               </div>
-            </motion.div>
+            </div>
             <CodeExport />
           </div>
         </div>

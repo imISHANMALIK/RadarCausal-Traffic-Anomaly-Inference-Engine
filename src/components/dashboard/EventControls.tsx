@@ -12,14 +12,13 @@ export function EventControls() {
   const setEventWindow = useAnalysisStore(s => s.setEventWindow);
   const debounceTimer = useRef<NodeJS.Timeout | null>(null);
   // Pre-calculate numeric timestamps for fast lookup
-  const timestamps = useMemo(() => 
-    data.map(p => new Date(p.timestamp).getTime()), 
+  const timestamps = useMemo(() =>
+    data.map(p => new Date(p.timestamp).getTime()),
     [data]
   );
   const findClosestIndex = useCallback((isoString: string) => {
     if (timestamps.length === 0) return 0;
     const target = new Date(isoString).getTime();
-    // Simple numeric comparison since data is usually ordered
     let low = 0;
     let high = timestamps.length - 1;
     while (low <= high) {
@@ -31,7 +30,6 @@ export function EventControls() {
     return Math.min(Math.max(0, low), timestamps.length - 1);
   }, [timestamps]);
   const [localRange, setLocalRange] = useState<number[]>([0, 0]);
-  // Sync local range when store changes (e.g., from history)
   useEffect(() => {
     if (timestamps.length > 0) {
       const startIdx = findClosestIndex(eventWindow[0]);
@@ -39,6 +37,11 @@ export function EventControls() {
       setLocalRange([startIdx, endIdx]);
     }
   }, [eventWindow, findClosestIndex, timestamps.length]);
+  useEffect(() => {
+    return () => {
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    };
+  }, []);
   const handleSliderChange = (values: number[]) => {
     setLocalRange(values);
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
@@ -58,17 +61,19 @@ export function EventControls() {
     setEventWindow([start.toISOString(), end.toISOString()]);
   };
   const formattedStart = useMemo(() => {
-    const d = data[localRange[0]]?.timestamp;
+    const idx = localRange[0] ?? 0;
+    const d = data[idx]?.timestamp;
     return d ? format(new Date(d), 'MMM d, HH:mm') : 'N/A';
-  }, [data, localRange[0]]);
+  }, [data, localRange]);
   const formattedEnd = useMemo(() => {
-    const d = data[localRange[1]]?.timestamp;
+    const idx = localRange[1] ?? 0;
+    const d = data[idx]?.timestamp;
     return d ? format(new Date(d), 'MMM d, HH:mm') : 'N/A';
-  }, [data, localRange[1]]);
+  }, [data, localRange]);
   return (
     <div className="space-y-6 p-6 bg-card/50 rounded-xl border border-border shadow-sm">
       <div className="flex items-center justify-between">
-        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+        <Label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
           <CalendarDays className="w-3 h-3" /> Event Window
         </Label>
         <TooltipProvider>

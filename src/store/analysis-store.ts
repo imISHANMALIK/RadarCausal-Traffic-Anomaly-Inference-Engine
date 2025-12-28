@@ -71,7 +71,7 @@ export const useAnalysisStore = create<AnalysisState>()(
       setCodeExportOpen: (open) => set({ isCodeExportOpen: open }),
       saveToHistory: () => {
         const { targetCountry, donorPool, eventWindow, results } = get();
-        if (!results.metrics) return;
+        if (!results.metrics || results.syntheticSeries.length === 0) return;
         const newItem: HistoryItem = {
           id: crypto.randomUUID(),
           timestamp: new Date().toISOString(),
@@ -167,7 +167,7 @@ export const useAnalysisStore = create<AnalysisState>()(
   )
 );
 export const generatePythonCode = (target: string, donors: string[], window: [string, string]) => {
-  // Use the actual top contributors from the current analysis
+  // Use strictly ranked donors for the export skeleton
   const topDonors = donors.slice(0, 5);
   return `import pandas as pd
 from causalimpact import CausalImpact
@@ -184,8 +184,8 @@ df = pd.DataFrame(data).set_index('timestamp')
 pre_period = [df.index[0], pd.to_datetime('${window[0]}')]
 post_period = [pd.to_datetime('${window[1]}')]
 # 3. Model Tuning
-# Note: UI results utilize an intercept adjustment for pre-event alignment.
-# CausalImpact will naturally learn this intercept through the local level component.
+# The UI engine uses Synthetic Control with an intercept adjustment.
+# Bayesian CausalImpact naturally handles this via the local level component.
 ci = CausalImpact(df, pre_period, post_period)
 # 4. Results
 print(ci.summary())
