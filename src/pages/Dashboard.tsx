@@ -13,8 +13,11 @@ import { Info, ShieldCheck, ShieldAlert, Sparkles, Save, Activity } from 'lucide
 import { toast } from 'sonner';
 export function Dashboard() {
   const runAnalysis = useAnalysisStore(s => s.runAnalysis);
-  const metrics = useAnalysisStore(s => s.results.metrics);
   const saveToHistory = useAnalysisStore(s => s.saveToHistory);
+  // Primitive selectors for metrics to prevent object-reference render loops or hook errors
+  const classification = useAnalysisStore(s => s.results.metrics?.classification);
+  const confidence = useAnalysisStore(s => s.results.metrics?.confidence);
+  const hasMetrics = useAnalysisStore(s => !!s.results.metrics);
   React.useEffect(() => {
     runAnalysis();
     // Only run on mount to initialize data
@@ -39,8 +42,7 @@ export function Dashboard() {
     <AppLayout container>
       <div className="max-w-7xl mx-auto">
         <div className="space-y-8 lg:space-y-12">
-          <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-border pb-8 animate-in slide-in-from-top-2 duration-500 ease-out"
-          >
+          <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-border pb-8 animate-in slide-in-from-top-2 duration-500 ease-out">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-3">
                 <div className="size-10 rounded-xl bg-orange-500/10 flex items-center justify-center">
@@ -49,10 +51,10 @@ export function Dashboard() {
                 <h1 className="text-3xl md:text-4xl font-display font-bold tracking-tight text-foreground">
                   Inference Engine
                 </h1>
-                {metrics && (
-                  <Badge variant={getStatusVariant(metrics.classification)} className="gap-1.5 py-1 px-3 shadow-sm border-none">
-                    {getStatusIcon(metrics.classification)}
-                    <span className="font-bold text-[11px] uppercase tracking-wide">{metrics.classification}</span>
+                {classification && (
+                  <Badge variant={getStatusVariant(classification)} className="gap-1.5 py-1 px-3 shadow-sm border-none">
+                    {getStatusIcon(classification)}
+                    <span className="font-bold text-[11px] uppercase tracking-wide">{classification}</span>
                   </Badge>
                 )}
               </div>
@@ -60,11 +62,11 @@ export function Dashboard() {
                 Quantifying internet outages through counterfactual analysis. Select a region and window to calculate the traffic deficit.
               </p>
             </div>
-            {metrics && (
+            {hasMetrics && confidence !== undefined && (
               <div className="flex items-center gap-6 bg-accent/10 p-2 pl-4 rounded-2xl border border-border/50">
                 <div className="text-right border-r border-border/50 pr-4">
                   <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-[0.2em] mb-0.5">Model Confidence</p>
-                  <p className="text-2xl font-mono font-bold text-emerald-500 leading-none">{metrics.confidence.toFixed(1)}%</p>
+                  <p className="text-2xl font-mono font-bold text-emerald-500 leading-none">{confidence.toFixed(1)}%</p>
                 </div>
                 <Button variant="default" size="sm" onClick={handleSave} className="gap-2 h-10 px-4 rounded-xl shadow-lg shadow-primary/10">
                   <Save className="size-4" /> Save Report
@@ -88,7 +90,7 @@ export function Dashboard() {
                   <div className="ml-2">
                     <AlertTitle className="text-sm font-bold text-blue-500 uppercase tracking-widest mb-2">Technical Guidance</AlertTitle>
                     <AlertDescription className="text-xs text-muted-foreground/90 leading-relaxed font-medium">
-                      The <span className="text-blue-500 font-bold">dashed blue line</span> projects the traffic trajectory as if no intervention occurred. 
+                      The <span className="text-blue-500 font-bold">dashed blue line</span> projects the traffic trajectory as if no intervention occurred.
                       Significant deviation indicates a quantifiable event with causal significance.
                     </AlertDescription>
                   </div>
