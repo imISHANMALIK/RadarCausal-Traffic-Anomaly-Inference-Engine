@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useChatStore } from '@/store/chat-store';
+import { useChatStore, ChatMessage } from '@/store/chat-store';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,12 +12,11 @@ export function ChatInterface() {
   const sendMessage = useChatStore(s => s.sendMessage);
   const clearChat = useChatStore(s => s.clearChat);
   const [input, setInput] = useState('');
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    scrollToBottom();
+    if (scrollRef.current) {
+      scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+    }
   }, [messages, isTyping]);
   const handleSend = () => {
     if (!input.trim()) return;
@@ -40,7 +39,7 @@ export function ChatInterface() {
           <Trash2 className="size-4" />
         </Button>
       </div>
-      <ScrollArea className="flex-1 p-4">
+      <ScrollArea className="flex-1 p-4" viewportRef={scrollRef}>
         <div className="space-y-4">
           <AnimatePresence initial={false}>
             {messages.map((msg, i) => (
@@ -61,8 +60,8 @@ export function ChatInterface() {
                 </div>
                 <div className={cn(
                   "p-3 rounded-2xl text-sm leading-relaxed",
-                  msg.role === 'user'
-                    ? "bg-primary text-primary-foreground rounded-tr-none shadow-sm"
+                  msg.role === 'user' 
+                    ? "bg-primary text-primary-foreground rounded-tr-none shadow-sm" 
                     : "bg-muted/50 backdrop-blur-sm border border-border/50 rounded-tl-none font-mono text-[13px]"
                 )}>
                   {msg.text.split('\n').map((line, idx) => (
@@ -73,9 +72,9 @@ export function ChatInterface() {
             ))}
           </AnimatePresence>
           {isTyping && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
+            <motion.div 
+              initial={{ opacity: 0 }} 
+              animate={{ opacity: 1 }} 
               className="flex items-center gap-2 text-muted-foreground ml-2"
             >
               <div className="flex gap-1">
@@ -86,7 +85,6 @@ export function ChatInterface() {
               <span className="text-[10px] font-mono uppercase tracking-widest ml-1">Thinking...</span>
             </motion.div>
           )}
-          <div ref={messagesEndRef} />
         </div>
       </ScrollArea>
       <div className="p-4 bg-card/30 border-t border-border">
