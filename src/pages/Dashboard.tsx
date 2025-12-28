@@ -11,8 +11,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Info, ShieldCheck, ShieldAlert, Sparkles, Save, Activity } from 'lucide-react';
 import { toast } from 'sonner';
-import { motion } from 'framer-motion';
-import { cn } from '@/lib/utils';
 export function Dashboard() {
   const runAnalysis = useAnalysisStore(s => s.runAnalysis);
   const saveToHistory = useAnalysisStore(s => s.saveToHistory);
@@ -42,12 +40,7 @@ export function Dashboard() {
   };
   return (
     <AppLayout container>
-      <motion.div 
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.6 }}
-        className="max-w-7xl mx-auto"
-      >
+      <div className="max-w-7xl mx-auto opacity-0 animate-in fade-in duration-600 ease-out">
         <div className="space-y-12 md:space-y-16">
           <header className="flex flex-col md:flex-row md:items-center justify-between gap-8 border-b border-border pb-12">
             <div className="space-y-4">
@@ -73,7 +66,7 @@ export function Dashboard() {
               <div className="flex items-center gap-8 bg-accent/5 p-3 pl-6 rounded-3xl border border-border/50 shadow-soft backdrop-blur-sm">
                 <div className="text-right border-r border-border/50 pr-6">
                   <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-[0.25em] mb-1">Model Confidence</p>
-                  <p className="text-3xl font-mono font-bold text-emerald-500 leading-none">{confidence.toFixed(1)}%</p>
+                  <p className="text-3xl font-mono font-bold text-emerald-500 leading-none">{confidence ? confidence.toFixed(1) : '0.0'}%</p>
                 </div>
                 <Button variant="default" size="lg" onClick={handleSave} className="gap-2 h-12 px-6 rounded-2xl shadow-xl shadow-primary/10 font-bold">
                   <Save className="size-5" /> Save Analysis
@@ -83,21 +76,14 @@ export function Dashboard() {
           </header>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 relative">
             <div className="lg:col-span-8 space-y-10 relative">
-              <AnimatePresence>
-                {isLoading && (
-                  <motion.div 
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="absolute inset-0 bg-background/60 backdrop-blur-xl z-20 flex items-center justify-center rounded-3xl border border-border/20 shadow-2xl"
-                  >
-                    <div className="bg-card px-10 py-5 rounded-full border border-border shadow-2xl flex items-center gap-4">
-                      <div className="h-5 w-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-                      <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Ranking Donors...</span>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {isLoading && (
+                <div className="absolute inset-0 bg-background/60 backdrop-blur-xl z-20 flex items-center justify-center rounded-3xl border border-border/20 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-300 ease-in-out">
+                  <div className="bg-card px-10 py-5 rounded-full border border-border shadow-2xl flex items-center gap-4">
+                    <div className="h-5 w-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Ranking Donors...</span>
+                  </div>
+                </div>
+              )}
               <ControlPanel />
               <div className="rounded-3xl overflow-hidden border border-border shadow-soft bg-card/30 p-2 group hover:border-orange-500/20 transition-all duration-500">
                 <TrafficChart />
@@ -122,7 +108,7 @@ export function Dashboard() {
           </div>
           <CodeExport />
         </div>
-      </motion.div>
+      </div>
     </AppLayout>
   );
 }
