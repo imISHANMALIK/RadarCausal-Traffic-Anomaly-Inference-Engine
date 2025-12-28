@@ -79,8 +79,13 @@ export function TrafficChart() {
     const d = new Date(val);
     return isValid(d) ? format(d, 'MMM d') : '';
   };
+  const yAxisFormatter = (val: number) => {
+    if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M`;
+    if (val >= 1000) return `${(val / 1000).toFixed(1)}K`;
+    return val.toFixed(0);
+  };
   return (
-    <div className="w-full h-full min-h-[500px] bg-card/50 rounded-xl border border-border p-6 shadow-inner">
+    <div className="w-full h-full min-h-[500px] bg-card/50 rounded-xl border border-border p-6 shadow-inner relative">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--muted))" />
@@ -96,7 +101,7 @@ export function TrafficChart() {
           <YAxis
             stroke="hsl(var(--muted-foreground))"
             fontSize={11}
-            tickFormatter={(val) => val.toFixed(0)}
+            tickFormatter={yAxisFormatter}
             tickLine={false}
             axisLine={false}
           />
@@ -105,11 +110,10 @@ export function TrafficChart() {
             x1={eventWindow[0]}
             x2={eventWindow[1]}
             fill="hsl(var(--destructive))"
-            fillOpacity={0.05}
+            fillOpacity={0.03}
             stroke="hsl(var(--destructive))"
-            strokeOpacity={0.2}
-            strokeDasharray="4 4"
-            ifOverflow="visible"
+            strokeOpacity={0.15}
+            strokeDasharray="3 3"
           />
           <Area
             type="monotone"
@@ -118,6 +122,17 @@ export function TrafficChart() {
             stroke="transparent"
             name="Gap"
             isAnimationActive={false}
+          />
+          {/* Observed Glow */}
+          <Line
+            type="monotone"
+            dataKey="observed"
+            stroke="#F38020"
+            strokeWidth={8}
+            strokeOpacity={0.1}
+            dot={false}
+            isAnimationActive={false}
+            hoverDots={false}
           />
           <Line
             type="monotone"

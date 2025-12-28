@@ -29,13 +29,15 @@ export function fitSyntheticControl(
   donorKeys: string[]
 ): RegressionResult {
   const n = targetSeries.length;
-  if (n === 0) return { weights: {}, intercept: 0, rSquared: 0, prePeriodStdDev: 0.001 };
+  if (n === 0 || donorSeriesMatrix.length === 0) {
+    return { weights: {}, intercept: 0, rSquared: 0, prePeriodStdDev: 0.001 };
+  }
   // Calculate correlations as weights
   const rawCorrelations = donorSeriesMatrix.map(ds => Math.max(0, calculateCorrelation(targetSeries, ds)));
   const totalCorr = rawCorrelations.reduce((a, b) => a + b, 0);
   const weights: Record<string, number> = {};
-  const correlations = totalCorr === 0 
-    ? donorKeys.map(() => 1 / (donorKeys.length || 1)) // Fallback to equal weights if no correlation
+  const correlations = totalCorr === 0
+    ? donorKeys.map(() => 1 / (donorKeys.length || 1)) 
     : rawCorrelations.map(c => c / totalCorr);
   correlations.forEach((w, i) => {
     weights[donorKeys[i]] = w;
@@ -47,13 +49,13 @@ export function fitSyntheticControl(
   const meanSynthetic = syntheticPre.reduce((a, b) => a + b, 0) / n;
   const intercept = meanTarget - meanSynthetic;
   const residuals = targetSeries.map((val, i) => val - (syntheticPre[i] + intercept));
-  // Ensure prePeriodStdDev is never zero to prevent division by zero in classification
   const variance = residuals.reduce((acc, r) => acc + r * r, 0) / n;
   const prePeriodStdDev = Math.max(0.001, Math.sqrt(variance));
   const ssRes = residuals.reduce((acc, r) => acc + r * r, 0);
   const ssTot = targetSeries.reduce((acc, val) => acc + Math.pow(val - meanTarget, 2), 0);
-  // Robust R-squared check
-  const rSquared = ssTot === 0 ? 0 : Math.max(0, 1 - (ssRes / ssTot));
+  // Robust R-squared clamping
+  let rSquared = ssTot === 0 ? 0 : 1 - (ssRes / ssTot);
+  rSquared = Math.max(0, Math.min(1, rSquared));
   return { weights, intercept, rSquared, prePeriodStdDev };
 }
 export function classifyAnomaly(
@@ -66,20 +68,22 @@ export function classifyAnomaly(
   if (n === 0) return { type: 'Stable', confidence: 0 };
   const residuals = actual.map((a, i) => a - synthetic[i]);
   const avgResidual = residuals.reduce((a, b) => a + b, 0) / n;
-  // Z-score like measure: how many std devs away is the average drop
+  // Z-score like measure
   const severity = Math.abs(avgResidual) / effectiveStdDev;
-  const confidence = Math.min(100, (severity * 15)); // Adjusted scaling
+  // Sigmoidal confidence scaling: 1 / (1 + e^(-k(x-x0)))
+  // High confidence as severity increases
+  const confidence = 100 / (1 + Math.exp(-0.8 * (severity - 2)));
   // Trend within the event window to check for recovery
   const firstHalf = residuals.slice(0, Math.floor(n / 2));
   const secondHalf = residuals.slice(Math.floor(n / 2));
   const trend = (secondHalf.reduce((a, b) => a + b, 0) / (secondHalf.length || 1)) -
                 (firstHalf.reduce((a, b) => a + b, 0) / (firstHalf.length || 1));
-  if (avgResidual < -effectiveStdDev * 3) {
-    if (trend > effectiveStdDev) return { type: 'Recovering', confidence };
+  if (avgResidual < -effectiveStdDev * 2.5) {
+    if (trend > effectiveStdDev * 0.5) return { type: 'Recovering', confidence };
     return { type: 'Abrupt Outage', confidence };
   }
   if (avgResidual < -effectiveStdDev) {
     return { type: 'Organic Shift', confidence };
   }
-  return { type: 'Stable', confidence: Math.max(0, 100 - (severity * 5)) };
+  return { type: 'Stable', confidence: 100 - (severity * 5) };
 }

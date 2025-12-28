@@ -18,12 +18,14 @@ export function Dashboard() {
   const isLoading = useAnalysisStore(s => s.isLoading);
   const metrics = useAnalysisStore(s => s.results.metrics);
   const targetCountry = useAnalysisStore(s => s.targetCountry);
+  const eventWindow = useAnalysisStore(s => s.eventWindow);
   const hasMetrics = !!metrics;
   const classification = metrics?.classification;
   const confidence = metrics?.confidence ?? 0;
+  // Ensure initial run and sync on mount/params change
   React.useEffect(() => {
     runAnalysis();
-  }, [runAnalysis]);
+  }, [runAnalysis, targetCountry, eventWindow]);
   const handleSave = () => {
     saveToHistory();
     toast.success(`Analysis report for ${targetCountry} saved to history`);
@@ -83,23 +85,24 @@ export function Dashboard() {
               <div className="lg:col-span-12">
                 <ControlPanel />
               </div>
-              <div className="lg:col-span-9 space-y-8 min-h-[600px] flex flex-col">
-                <div className="flex-1 rounded-3xl overflow-hidden border border-border shadow-soft bg-card/30 p-2 group hover:border-orange-500/20 transition-all duration-500 relative">
-                  <AnimatePresence>
-                    {isLoading && (
-                      <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="absolute inset-0 bg-background/60 backdrop-blur-xl z-20 flex items-center justify-center rounded-3xl border border-border/20"
-                      >
-                        <div className="bg-card px-10 py-5 rounded-full border border-border shadow-2xl flex items-center gap-4">
-                          <div className="h-5 w-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-                          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Computing Weights...</span>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+              <div className="lg:col-span-9 space-y-8 min-h-[600px] flex flex-col relative">
+                <AnimatePresence>
+                  {isLoading && (
+                    <motion.div
+                      initial={{ opacity: 0, backdropFilter: "blur(0px)" }}
+                      animate={{ opacity: 1, backdropFilter: "blur(12px)" }}
+                      exit={{ opacity: 0, backdropFilter: "blur(0px)" }}
+                      transition={{ duration: 0.4 }}
+                      className="absolute inset-0 bg-background/40 z-20 flex items-center justify-center rounded-3xl border border-border/20"
+                    >
+                      <div className="bg-card px-10 py-5 rounded-full border border-border shadow-2xl flex items-center gap-4">
+                        <div className="h-5 w-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+                        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Computing Weights...</span>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+                <div className="flex-1 rounded-3xl overflow-hidden border border-border shadow-soft bg-card/30 p-2 group hover:border-orange-500/20 transition-all duration-500">
                   <TrafficChart />
                 </div>
               </div>

@@ -55,6 +55,7 @@ const INITIAL_RESULTS: AnalysisResults = {
   donorWeights: {},
   metrics: null,
 };
+let analysisDebounceTimer: NodeJS.Timeout | null = null;
 export const useAnalysisStore = create<AnalysisState>()(
   persist(
     (set, get) => ({
@@ -66,8 +67,14 @@ export const useAnalysisStore = create<AnalysisState>()(
       history: [],
       results: INITIAL_RESULTS,
       isLoading: false,
-      setTargetCountry: (code) => set({ targetCountry: code, results: INITIAL_RESULTS }),
-      setEventWindow: (window) => set({ eventWindow: window, results: INITIAL_RESULTS }),
+      setTargetCountry: (code) => {
+        set({ targetCountry: code, results: INITIAL_RESULTS });
+        get().runAnalysis();
+      },
+      setEventWindow: (window) => {
+        set({ eventWindow: window, results: INITIAL_RESULTS });
+        get().runAnalysis();
+      },
       setCodeExportOpen: (open) => set({ isCodeExportOpen: open }),
       saveToHistory: () => {
         const { targetCountry, donorPool, eventWindow, results } = get();
@@ -89,12 +96,14 @@ export const useAnalysisStore = create<AnalysisState>()(
           eventWindow: item.eventWindow,
           results: INITIAL_RESULTS
         });
+        get().runAnalysis();
       },
       runAnalysis: () => {
-        const { data, targetCountry, donorPool, eventWindow } = get();
-        if (!data || data.length === 0) return;
-        set({ isLoading: true });
-        setTimeout(() => {
+        const { data, targetCountry, donorPool, eventWindow, isLoading } = get();
+        if (!data || data.length === 0 || isLoading) return;
+        if (analysisDebounceTimer) clearTimeout(analysisDebounceTimer);
+        analysisDebounceTimer = setTimeout(() => {
+          set({ isLoading: true });
           try {
             const eventStart = new Date(eventWindow[0]).getTime();
             const eventEnd = new Date(eventWindow[1]).getTime();
@@ -103,9 +112,13 @@ export const useAnalysisStore = create<AnalysisState>()(
               set({ isLoading: false, results: INITIAL_RESULTS });
               return;
             }
+            const availableDonors = donorPool.filter(code => code !== targetCountry);
+            if (availableDonors.length === 0) {
+              set({ isLoading: false, results: INITIAL_RESULTS });
+              return;
+            }
             const targetPre = prePeriod.map(p => (p[targetCountry] as number) || 0);
-            const donorCorrelations = donorPool
-              .filter(code => code !== targetCountry)
+            const donorCorrelations = availableDonors
               .map(code => ({
                 code,
                 correlation: calculateCorrelation(targetPre, prePeriod.map(p => (p[code] as number) || 0))
@@ -150,7 +163,7 @@ export const useAnalysisStore = create<AnalysisState>()(
             console.error("Analysis Engine Failure:", error);
             set({ isLoading: false, results: INITIAL_RESULTS });
           }
-        }, 400);
+        }, 150);
       }
     }),
     {
@@ -166,9 +179,10 @@ export const useAnalysisStore = create<AnalysisState>()(
     }
   )
 );
-export const generatePythonCode = (target: string, donors: string[], window: [string, string]) => {
-  // Use strictly ranked donors for the export skeleton
-  const topDonors = donors.slice(0, 5);
+export const generatePythonCode = (target: string, donors: string[], window: [string, string], actualWeights?: Record<string, number>) => {
+  const topDonors = actualWeights 
+    ? Object.keys(actualWeights).sort((a, b) => actualWeights[b] - actualWeights[a]).slice(0, 5)
+    : donors.slice(0, 5);
   return `import pandas as pd
 from causalimpact import CausalImpact
 # 1. Load Data
