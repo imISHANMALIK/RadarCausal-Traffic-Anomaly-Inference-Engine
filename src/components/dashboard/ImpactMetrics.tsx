@@ -7,9 +7,6 @@ import { cn } from '@/lib/utils';
 export function ImpactMetrics() {
   const metrics = useAnalysisStore(s => s.results.metrics);
   const isLoading = useAnalysisStore(s => s.isLoading);
-  const pctChange = metrics?.pctChange;
-  const totalLoss = metrics?.totalLoss;
-  const rSquared = metrics?.rSquared;
   if (isLoading || !metrics) {
     return (
       <div className="grid grid-cols-1 gap-8 opacity-20">
@@ -19,6 +16,7 @@ export function ImpactMetrics() {
       </div>
     );
   }
+  const { pctChange, totalLoss, rSquared } = metrics;
   const isLowValidity = (rSquared ?? 0) < 0.7;
   const isHighAccuracy = (rSquared ?? 0) > 0.92;
   const formatter = new Intl.NumberFormat('en-US', {
@@ -57,10 +55,9 @@ export function ImpactMetrics() {
       {dataCards.map((card, idx) => (
         <motion.div
           key={idx}
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: idx * 0.1, duration: 0.4 }}
-          whileHover={{ scale: 1.02 }}
+          transition={{ delay: idx * 0.05, duration: 0.3 }}
           className="cursor-default"
         >
           <Card className={cn(
@@ -79,7 +76,7 @@ export function ImpactMetrics() {
                 <motion.span
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ duration: 1 }}
+                  transition={{ duration: 0.5 }}
                 >
                   {card.value}
                 </motion.span>

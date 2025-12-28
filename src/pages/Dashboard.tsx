@@ -16,9 +16,10 @@ export function Dashboard() {
   const saveToHistory = useAnalysisStore(s => s.saveToHistory);
   const isLoading = useAnalysisStore(s => s.isLoading);
   // Use primitive selectors strictly as per store law
-  const classification = useAnalysisStore(s => s.results.metrics?.classification);
-  const confidence = useAnalysisStore(s => s.results.metrics?.confidence);
-  const hasMetrics = useAnalysisStore(s => !!s.results.metrics);
+  const metrics = useAnalysisStore(s => s.results.metrics);
+  const hasMetrics = !!metrics;
+  const classification = metrics?.classification;
+  const confidence = metrics?.confidence;
   React.useEffect(() => {
     runAnalysis();
   }, [runAnalysis]);
@@ -40,9 +41,9 @@ export function Dashboard() {
   };
   return (
     <AppLayout container>
-      <div className="max-w-7xl mx-auto opacity-0 animate-in fade-in duration-600 ease-out">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10 lg:py-12">
         <div className="space-y-12 md:space-y-16">
-          <header className="flex flex-col md:flex-row md:items-center justify-between gap-8 border-b border-border pb-12">
+          <header className="flex flex-col md:flex-row md:items-center justify-between gap-8 border-b border-border pb-12 animate-in slide-in-from-top-2 duration-500 ease-out">
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-4">
                 <div className="size-12 rounded-2xl bg-orange-500/10 flex items-center justify-center shadow-inner">

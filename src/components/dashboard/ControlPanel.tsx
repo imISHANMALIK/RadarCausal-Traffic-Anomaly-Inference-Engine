@@ -20,7 +20,7 @@ export function ControlPanel() {
   const isLoading = useAnalysisStore(s => s.isLoading);
   const setTargetCountry = useAnalysisStore(s => s.setTargetCountry);
   const runAnalysis = useAnalysisStore(s => s.runAnalysis);
-  const activeDonors = React.useMemo(() => 
+  const activeDonors = React.useMemo(() =>
     Object.entries(donorWeights ?? {}).sort(([, a], [, b]) => b - a),
     [donorWeights]
   );
@@ -69,19 +69,14 @@ export function ControlPanel() {
         </Button>
       </div>
       <div className="flex-1 space-y-4 relative z-10">
-        <motion.div 
-          key={`header-${targetCountry}`}
-          initial={{ opacity: 0, y: -5 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-between border-b border-border pb-2"
-        >
+        <div className="flex items-center justify-between border-b border-border pb-2">
           <Label className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2">
             <Cpu className="w-3 h-3" /> Autonomous Donor Influence
           </Label>
           <span className="text-[9px] font-mono bg-blue-500/10 text-blue-500 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
             SCM Weighting
           </span>
-        </motion.div>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 min-h-[100px]">
           <AnimatePresence mode="popLayout">
             {activeDonors.length > 0 ? (
@@ -106,7 +101,7 @@ export function ControlPanel() {
                 </motion.div>
               ))
             ) : (
-              <motion.div 
+              <motion.div
                 key="empty"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
