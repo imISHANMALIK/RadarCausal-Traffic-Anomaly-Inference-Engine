@@ -62,8 +62,14 @@ export const useAnalysisStore = create<AnalysisState>()(
         metrics: null,
       },
       isLoading: false,
-      setTargetCountry: (code) => set({ targetCountry: code }),
-      setEventWindow: (window) => set({ eventWindow: window }),
+      setTargetCountry: (code) => set({ 
+        targetCountry: code,
+        results: { syntheticSeries: [], metrics: null } 
+      }),
+      setEventWindow: (window) => set({ 
+        eventWindow: window,
+        results: { syntheticSeries: [], metrics: null }
+      }),
       setCodeExportOpen: (open) => set({ isCodeExportOpen: open }),
       saveToHistory: () => {
         const { targetCountry, donorPool, eventWindow, results } = get();
@@ -84,12 +90,14 @@ export const useAnalysisStore = create<AnalysisState>()(
         set({
           targetCountry: item.targetCountry,
           donorPool: item.donorPool,
-          eventWindow: item.eventWindow
+          eventWindow: item.eventWindow,
+          results: { syntheticSeries: [], metrics: null }
         });
       },
       runAnalysis: () => {
         const { data, targetCountry, donorPool, eventWindow } = get();
         set({ isLoading: true });
+        // Use a small delay for better UX and to allow state reset to be visible
         setTimeout(() => {
           const eventStart = new Date(eventWindow[0]).getTime();
           const eventEnd = new Date(eventWindow[1]).getTime();
@@ -147,7 +155,7 @@ export const useAnalysisStore = create<AnalysisState>()(
             console.error("Analysis failed", error);
             set({ isLoading: false });
           }
-        }, 300);
+        }, 400);
       }
     }),
     {

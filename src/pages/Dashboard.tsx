@@ -9,8 +9,9 @@ import { useAnalysisStore } from '@/store/analysis-store';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Info, ShieldCheck, ShieldAlert, Sparkles, Save } from 'lucide-react';
+import { Info, ShieldCheck, ShieldAlert, Sparkles, Save, Activity } from 'lucide-react';
 import { toast } from 'sonner';
+import { motion } from 'framer-motion';
 export function Dashboard() {
   const runAnalysis = useAnalysisStore(s => s.runAnalysis);
   const metrics = useAnalysisStore(s => s.results.metrics);
@@ -25,9 +26,9 @@ export function Dashboard() {
   };
   const getStatusIcon = (type: string) => {
     switch (type) {
-      case 'Abrupt Outage': return <ShieldAlert className="w-4 h-4" />;
-      case 'Recovering': return <Sparkles className="w-4 h-4" />;
-      default: return <ShieldCheck className="w-4 h-4" />;
+      case 'Abrupt Outage': return <ShieldAlert className="w-3.5 h-3.5" />;
+      case 'Recovering': return <Sparkles className="w-3.5 h-3.5" />;
+      default: return <ShieldCheck className="w-3.5 h-3.5" />;
     }
   };
   const getStatusVariant = (type: string) => {
@@ -37,53 +38,66 @@ export function Dashboard() {
   };
   return (
     <AppLayout container>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="py-8 md:py-10 lg:py-12 space-y-8">
-          <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border pb-6">
-            <div className="space-y-2">
-              <div className="flex items-center gap-3">
-                <h1 className="text-3xl font-display font-bold text-foreground">
-                  Traffic Anomaly Inference
+      <div className="max-w-7xl mx-auto">
+        <div className="space-y-8 lg:space-y-12">
+          <motion.header 
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-border pb-8"
+          >
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="size-10 rounded-xl bg-orange-500/10 flex items-center justify-center">
+                  <Activity className="size-5 text-orange-500" />
+                </div>
+                <h1 className="text-3xl md:text-4xl font-display font-bold tracking-tight text-foreground">
+                  Inference Engine
                 </h1>
                 {metrics && (
-                  <Badge variant={getStatusVariant(metrics.classification)} className="gap-1.5 py-1">
+                  <Badge variant={getStatusVariant(metrics.classification)} className="gap-1.5 py-1 px-3 shadow-sm border-none">
                     {getStatusIcon(metrics.classification)}
-                    {metrics.classification}
+                    <span className="font-bold text-[11px] uppercase tracking-wide">{metrics.classification}</span>
                   </Badge>
                 )}
               </div>
-              <p className="text-muted-foreground text-sm max-w-2xl text-pretty">
-                Real-time causal inference engine. Quantifying the impact of network events using counterfactual synthetic controls.
+              <p className="text-muted-foreground text-sm md:text-base max-w-2xl text-pretty leading-relaxed">
+                Quantifying internet outages through counterfactual analysis. Select a region and window to calculate the traffic deficit.
               </p>
             </div>
             {metrics && (
-              <div className="flex items-center gap-4">
-                <div className="text-right hidden md:block border-r border-border pr-4">
-                  <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Confidence</p>
-                  <p className="text-2xl font-mono font-bold text-emerald-500">{metrics.confidence.toFixed(1)}%</p>
+              <div className="flex items-center gap-6 bg-accent/10 p-2 pl-4 rounded-2xl border border-border/50">
+                <div className="text-right border-r border-border/50 pr-4">
+                  <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-[0.2em] mb-0.5">Model Confidence</p>
+                  <p className="text-2xl font-mono font-bold text-emerald-500 leading-none">{metrics.confidence.toFixed(1)}%</p>
                 </div>
-                <Button variant="outline" size="sm" onClick={handleSave} className="gap-2">
-                  <Save className="size-4" /> Save Analysis
+                <Button variant="default" size="sm" onClick={handleSave} className="gap-2 h-10 px-4 rounded-xl shadow-lg shadow-primary/10">
+                  <Save className="size-4" /> Save Report
                 </Button>
               </div>
             )}
-          </header>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-2 space-y-8">
+          </motion.header>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+            <div className="lg:col-span-8 space-y-8">
               <ControlPanel />
-              <TrafficChart />
+              <div className="rounded-2xl overflow-hidden border border-border shadow-soft bg-card/30 p-2">
+                <TrafficChart />
+              </div>
             </div>
-            <div className="space-y-6">
-              <EventControls />
-              <ImpactMetrics />
-              <Alert className="bg-blue-500/5 border-blue-500/20">
-                <Info className="h-4 w-4 text-blue-500" />
-                <AlertTitle className="text-sm font-semibold text-blue-500">Inference Logic</AlertTitle>
-                <AlertDescription className="text-xs text-muted-foreground leading-relaxed mt-1">
-                  The dashed blue line represents the predicted baseline. Significant divergence 
-                  indicates a likely external event affecting traffic in the target region.
-                </AlertDescription>
-              </Alert>
+            <div className="lg:col-span-4 space-y-6">
+              <div className="sticky top-6 space-y-6">
+                <EventControls />
+                <ImpactMetrics />
+                <Alert className="bg-blue-500/5 border-blue-500/10 rounded-2xl py-5 px-6">
+                  <Info className="h-5 w-5 text-blue-500 mt-0.5" />
+                  <div className="ml-2">
+                    <AlertTitle className="text-sm font-bold text-blue-500 uppercase tracking-widest mb-2">Technical Guidance</AlertTitle>
+                    <AlertDescription className="text-xs text-muted-foreground/90 leading-relaxed font-medium">
+                      The <span className="text-blue-500 font-bold">dashed blue line</span> projects the traffic trajectory as if no intervention occurred. 
+                      Significant deviation indicates a quantifiable event with causal significance.
+                    </AlertDescription>
+                  </div>
+                </Alert>
+              </div>
             </div>
           </div>
           <CodeExport />
