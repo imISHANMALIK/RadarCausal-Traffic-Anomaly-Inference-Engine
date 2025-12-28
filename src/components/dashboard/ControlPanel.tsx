@@ -25,15 +25,15 @@ export function ControlPanel() {
     [donorWeights]
   );
   return (
-    <div className="flex flex-col xl:flex-row items-stretch xl:items-start gap-8 p-8 bg-card rounded-3xl border border-border shadow-soft relative overflow-hidden">
-      <div className="flex flex-col gap-6 w-full xl:max-w-xs relative z-10">
+    <div className="flex flex-col xl:flex-row items-stretch xl:items-start gap-10 p-8 bg-card rounded-3xl border border-border shadow-soft relative overflow-hidden">
+      <div className="flex flex-col gap-5 w-full xl:max-w-xs relative z-10">
         <div className="space-y-2">
           <Label className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2 mb-1">
             <Globe className="w-3 h-3" /> Target Region
           </Label>
           <Select value={targetCountry} onValueChange={setTargetCountry}>
             <SelectTrigger className={cn(
-              "w-full bg-secondary/50 border-input h-12 transition-all rounded-xl",
+              "w-full bg-secondary/50 border-input h-12 transition-all rounded-xl font-medium",
               "focus:ring-2 focus:ring-orange-500/20"
             )}>
               <SelectValue placeholder="Select Country" />
@@ -65,16 +65,16 @@ export function ControlPanel() {
           )}
         </Button>
       </div>
-      <div className="flex-1 space-y-4 relative z-10">
-        <div className="flex items-center justify-between border-b border-border pb-2">
+      <div className="flex-1 space-y-5 relative z-10">
+        <div className="flex items-center justify-between border-b border-border pb-2.5">
           <Label className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2">
             <Cpu className="w-3 h-3" /> Autonomous Donor Influence
           </Label>
-          <span className="text-[9px] font-mono bg-blue-500/10 text-blue-600 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
+          <span className="text-[9px] font-mono bg-blue-500/10 text-blue-600 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">
             SCM Weighting
           </span>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5 min-h-[100px]">
+        <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-2 gap-x-8 gap-y-6 min-h-[100px]">
           <AnimatePresence mode="popLayout">
             {activeDonors.length > 0 ? (
               activeDonors.map(([code, weight], idx) => (
@@ -85,7 +85,7 @@ export function ControlPanel() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95 }}
                   transition={{ duration: 0.2, delay: idx * 0.02 }}
-                  className="space-y-2"
+                  className="space-y-2.5"
                 >
                   <div className="flex justify-between items-center text-[11px] font-mono">
                     <span className="font-bold text-foreground tracking-tight">{code}</span>
@@ -93,7 +93,7 @@ export function ControlPanel() {
                   </div>
                   <Progress
                     value={weight * 100}
-                    className="h-2 bg-blue-500/10 [&>div]:bg-blue-500 transition-all duration-500"
+                    className="h-2 bg-blue-500/10 [&>div]:bg-blue-500 [&>div]:min-w-[2px] transition-all duration-500 rounded-full"
                   />
                 </motion.div>
               ))
@@ -102,9 +102,9 @@ export function ControlPanel() {
                 key="empty"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="col-span-full py-8 text-center border border-dashed border-border rounded-xl flex flex-col items-center justify-center"
+                className="col-span-full py-8 text-center border border-dashed border-border rounded-xl flex flex-col items-center justify-center bg-accent/5"
               >
-                <p className="text-xs text-muted-foreground italic">
+                <p className="text-[11px] text-muted-foreground italic font-medium">
                   Run inference to calculate optimal donor weights...
                 </p>
               </motion.div>

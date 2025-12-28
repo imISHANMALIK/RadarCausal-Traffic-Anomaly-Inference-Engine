@@ -21,7 +21,9 @@ export function calculateCorrelation(seriesA: number[], seriesB: number[]): numb
     denB += diffB * diffB;
   }
   const den = Math.sqrt(denA) * Math.sqrt(denB);
-  return den === 0 ? 0 : num / den;
+  // Prevent division by zero if either series has zero variance
+  if (den === 0) return 0;
+  return num / den;
 }
 export function fitSyntheticControl(
   targetSeries: number[],
@@ -37,7 +39,7 @@ export function fitSyntheticControl(
   const totalCorr = rawCorrelations.reduce((a, b) => a + b, 0);
   const weights: Record<string, number> = {};
   const correlations = totalCorr === 0
-    ? donorKeys.map(() => 1 / (donorKeys.length || 1)) 
+    ? donorKeys.map(() => 1 / (donorKeys.length || 1))
     : rawCorrelations.map(c => c / totalCorr);
   correlations.forEach((w, i) => {
     weights[donorKeys[i]] = w;
@@ -50,11 +52,18 @@ export function fitSyntheticControl(
   const intercept = meanTarget - meanSynthetic;
   const residuals = targetSeries.map((val, i) => val - (syntheticPre[i] + intercept));
   const variance = residuals.reduce((acc, r) => acc + r * r, 0) / n;
-  const prePeriodStdDev = Math.max(0.001, Math.sqrt(variance));
+  // Safeguard: Ensure prePeriodStdDev is never less than epsilon to avoid division by zero/NaN in classification
+  const prePeriodStdDev = Math.max(1e-6, Math.sqrt(variance));
   const ssRes = residuals.reduce((acc, r) => acc + r * r, 0);
   const ssTot = targetSeries.reduce((acc, val) => acc + Math.pow(val - meanTarget, 2), 0);
-  // Robust R-squared clamping
-  let rSquared = ssTot === 0 ? 0 : 1 - (ssRes / ssTot);
+  // Robust R-squared calculation
+  let rSquared = 0;
+  if (ssTot === 0) {
+    // If total variation is zero, R-squared is 1 if prediction matches perfectly, else 0
+    rSquared = ssRes === 0 ? 1 : 0;
+  } else {
+    rSquared = 1 - (ssRes / ssTot);
+  }
   rSquared = Math.max(0, Math.min(1, rSquared));
   return { weights, intercept, rSquared, prePeriodStdDev };
 }
@@ -64,16 +73,12 @@ export function classifyAnomaly(
   preStdDev: number
 ): { type: AnomalyClassification; confidence: number } {
   const n = actual.length;
-  const effectiveStdDev = Math.max(0.001, preStdDev);
+  const effectiveStdDev = Math.max(1e-6, preStdDev);
   if (n === 0) return { type: 'Stable', confidence: 0 };
   const residuals = actual.map((a, i) => a - synthetic[i]);
   const avgResidual = residuals.reduce((a, b) => a + b, 0) / n;
-  // Z-score like measure
   const severity = Math.abs(avgResidual) / effectiveStdDev;
-  // Sigmoidal confidence scaling: 1 / (1 + e^(-k(x-x0)))
-  // High confidence as severity increases
   const confidence = 100 / (1 + Math.exp(-0.8 * (severity - 2)));
-  // Trend within the event window to check for recovery
   const firstHalf = residuals.slice(0, Math.floor(n / 2));
   const secondHalf = residuals.slice(Math.floor(n / 2));
   const trend = (secondHalf.reduce((a, b) => a + b, 0) / (secondHalf.length || 1)) -
@@ -85,5 +90,5 @@ export function classifyAnomaly(
   if (avgResidual < -effectiveStdDev) {
     return { type: 'Organic Shift', confidence };
   }
-  return { type: 'Stable', confidence: 100 - (severity * 5) };
+  return { type: 'Stable', confidence: Math.max(0, 100 - (severity * 5)) };
 }

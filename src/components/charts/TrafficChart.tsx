@@ -38,7 +38,7 @@ export function TrafficChart() {
       const gap = payload.find((p: any) => p.dataKey === 'gap')?.value;
       const dateLabel = label && isValid(new Date(label))
         ? format(new Date(label), 'MMM d, HH:mm')
-        : 'Invalid Date';
+        : 'N/A';
       return (
         <div className="bg-background/95 backdrop-blur-md border border-border p-4 rounded-xl shadow-2xl text-sm min-w-[200px]">
           <div className="font-bold mb-3 text-muted-foreground border-b border-border pb-2">
@@ -76,6 +76,7 @@ export function TrafficChart() {
     return null;
   };
   const axisFormatter = (val: string) => {
+    if (!val) return '';
     const d = new Date(val);
     return isValid(d) ? format(d, 'MMM d') : '';
   };
@@ -124,13 +125,12 @@ export function TrafficChart() {
             name="Gap"
             isAnimationActive={false}
           />
-          {/* Observed Glow */}
           <Line
             type="monotone"
             dataKey="observed"
             stroke="#F38020"
             strokeWidth={8}
-            strokeOpacity={0.1}
+            strokeOpacity={0.05}
             dot={false}
             isAnimationActive={false}
           />
@@ -152,7 +152,7 @@ export function TrafficChart() {
             strokeDasharray="6 4"
             dot={false}
             name="Synthetic"
-            animationDuration={1200}
+            isAnimationActive={false}
             activeDot={{ r: 4, fill: '#3B82F6', strokeWidth: 0 }}
           />
           <Brush
